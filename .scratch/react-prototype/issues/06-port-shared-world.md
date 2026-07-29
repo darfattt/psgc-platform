@@ -1,7 +1,7 @@
 # Port the shared world (types, sim, store)
 
 Type: task
-Status: open
+Status: resolved
 Labels: wayfinder:task
 Blocked by: 02, 04
 

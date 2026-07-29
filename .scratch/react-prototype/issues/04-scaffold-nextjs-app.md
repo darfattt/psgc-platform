@@ -1,7 +1,7 @@
 # Scaffold the Next.js app in web/
 
 Type: task
-Status: open
+Status: resolved
 Labels: wayfinder:task
 Blocked by: 03
 
