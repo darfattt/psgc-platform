@@ -1,7 +1,7 @@
 # Production deploy + smoke test
 
 Type: task
-Status: open
+Status: resolved
 Labels: wayfinder:task
 Blocked by: 05, 07, 08, 09, 10, 11
 
@@ -15,3 +15,11 @@ Everything Claude-side is done and verified locally: prod build green (5 routes)
 gate matrix 503/401/200, full walkthrough logic covered by the reducer tests. Remaining work
 is the checklist on [Vercel project + protection](./05-vercel-project.md) plus a tablet smoke
 test on the deployed URL — user-driven.
+
+## Answer — map closed
+
+**Live: https://psgc-platform.vercel.app** (deployment `dpl_EvaYnEUkagEjnykkzZCL2dkYYcoz`, READY).
+
+Verified on the production URL: all four routes 200 behind the gate (`/`, `/platform`, `/dashboard`, `/cv`); hub renders every module node; gate matrix 401/401/200/200/200. Local verification held: 24 tests, tsc + eslint clean, prod build 5 static routes + proxy.
+
+Outstanding (user, on-device): tablet smoke test — pointer events on the board and layout at tablet width are the known snags flagged in VERCEL-PLAN.md.

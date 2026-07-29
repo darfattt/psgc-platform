@@ -1,7 +1,7 @@
 # Vercel project + protection
 
 Type: task
-Status: open
+Status: resolved
 Labels: wayfinder:task
 Blocked by: 01, 04
 
@@ -17,3 +17,9 @@ Get the app deploying: import the GitHub repo into Vercel (HITL — user's accou
 3. **Gate**: Project → Settings → Environment Variables → add `GATE_SECRET` (long random string, Production + Preview) → redeploy.
    Without it, production serves 503 (fails closed by design).
 4. Share with coaches: `https://<app>.vercel.app/?key=<GATE_SECRET>` — one tap sets a 180-day cookie.
+
+## Answer
+
+Done 29 Jul 2026. GitHub `darfattt/psgc-platform` (public, `main`) → Vercel project `darfats-projects/psgc-platform`, **Root Directory `web`** (set via API — the CLI link defaults to `.`, which would break git-triggered builds). Git repo connected, so every push to `main` auto-deploys and branches get preview URLs. `GATE_SECRET` set on Production + Preview. Live gate verified: no key 401 · wrong password 401 · basic-auth 200 · `?key=` link 200 then cookie-persisted 200.
+
+Gotcha for future CLI deploys: with Root Directory `web`, run `vercel --prod` from the **repo root** (the `.vercel/` link lives there), not from `web/`.
