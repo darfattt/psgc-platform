@@ -1,7 +1,7 @@
 # Architecture hub landing page
 
 Type: task
-Status: open
+Status: resolved
 Labels: wayfinder:task
 Blocked by: 04
 

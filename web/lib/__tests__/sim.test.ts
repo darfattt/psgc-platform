@@ -110,6 +110,16 @@ describe("tagging", () => {
     expect(ev.tSec).toBe(600);
   });
 
+  it("UNDO_EVENT removes a collector event while live, and only then", () => {
+    let w = reduce(createWorld(42), { type: "KICKOFF" });
+    w = reduce(w, { type: "TAG", player: 9, action: "Shot", zone: 14, seed: 5 });
+    const id = liveMatch(w)!.events.at(-1)!.id;
+    const n = liveMatch(w)!.events.length;
+    w = reduce(w, { type: "UNDO_EVENT", id });
+    expect(liveMatch(w)!.events.length).toBe(n - 1);
+    expect(() => reduce(createWorld(42), { type: "UNDO_EVENT", id: "x" })).toThrow(/only while live/);
+  });
+
   it("parseSpeech handles shirt numbers, name prefixes, and optional zones", () => {
     expect(parseSpeech(SQUAD, DEFAULT_ACTIONS, "9 shot 14")).toEqual({ player: 9, action: "Shot", zone: 14 });
     expect(parseSpeech(SQUAD, DEFAULT_ACTIONS, "egy cross 16")).toEqual({ player: 11, action: "Cross", zone: 16 });
@@ -222,6 +232,30 @@ describe("insights + board read", () => {
     expect(cards.some((c) => c.tag === "Zone 14 highlighted")).toBe(true);
     expect(cards.some((c) => c.tag.startsWith("Sketch"))).toBe(true);
     expect(cards.some((c) => c.tag.includes("repositioned"))).toBe(true);
+  });
+});
+
+describe("tracking (D+1 CV sample)", () => {
+  it("is deterministic, right-shaped, and stays on the pitch", async () => {
+    const { makeTracking, FRAMES, speedKmh, pitchControl, shapeMetrics } = await import("../tracking");
+    const a = makeTracking(7), b = makeTracking(7);
+    expect(JSON.stringify(a.home[0].slice(0, 5))).toBe(JSON.stringify(b.home[0].slice(0, 5)));
+    expect(a.home).toHaveLength(11);
+    expect(a.away).toHaveLength(11);
+    expect(a.home[0]).toHaveLength(FRAMES);
+    for (const [x, y] of a.home[3]) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(68);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(105);
+    }
+    expect(speedKmh(a.home[3], 100)).toBeGreaterThanOrEqual(0);
+    const pc = pitchControl(a, 100);
+    expect(pc.homeShare).toBeGreaterThan(20);
+    expect(pc.homeShare).toBeLessThan(80);
+    const sm = shapeMetrics(a.home, 100);
+    expect(sm.width).toBeGreaterThan(0);
+    expect(sm.depth).toBeGreaterThan(0);
   });
 });
 

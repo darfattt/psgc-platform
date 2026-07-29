@@ -1,7 +1,7 @@
 # Platform module: setup, collector, post
 
 Type: task
-Status: open
+Status: resolved
 Labels: wayfinder:task
 Blocked by: 06
 

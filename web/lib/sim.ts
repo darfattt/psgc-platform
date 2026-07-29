@@ -288,6 +288,7 @@ export type WorldAction =
   | { type: "TICK"; slices?: number; seed?: number } // 1 slice = 30 match seconds
   | { type: "SIM_TO_FT"; seed?: number }
   | { type: "TAG"; player: number; action: string; zone: Zone; via?: "tablet" | "speech"; seed?: number }
+  | { type: "UNDO_EVENT"; id: string }
   | { type: "FULLTIME" }
   | { type: "RUN_CV"; seed?: number }
   | { type: "SET_FORMATION"; formation: string }
@@ -337,6 +338,14 @@ export function reduce(world: World, action: WorldAction): World {
         source: "collector", via: action.via ?? "tablet", status: "raw",
       });
       if (action.action === "Shot") ev.xg = round2(0.03 + rng() * 0.45);
+      return w;
+    }
+    case "UNDO_EVENT": {
+      // analyst corrects a mistap — live only, collector rows only (CV rows are never touched)
+      const m = liveMatch(w);
+      if (!m || m.status !== "live") throw new Error("undo only while live");
+      const i = m.events.findIndex((e) => e.id === action.id && e.source === "collector");
+      if (i >= 0) m.events.splice(i, 1);
       return w;
     }
     case "FULLTIME": {

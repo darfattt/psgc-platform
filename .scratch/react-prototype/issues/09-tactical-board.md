@@ -1,7 +1,7 @@
 # Tactical board module
 
 Type: task
-Status: open
+Status: resolved
 Labels: wayfinder:task
 Blocked by: 08
 

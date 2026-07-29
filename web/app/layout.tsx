@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { TopNav } from "@/components/ui/TopNav";
 import { Toast } from "@/components/ui/Toast";
+import { WorldClock } from "@/components/WorldClock";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -30,6 +31,7 @@ export default function RootLayout({
         <TopNav />
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6">{children}</main>
         <Toast />
+        <WorldClock />
       </body>
     </html>
   );
