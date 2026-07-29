@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Chip, Kicker, SectionTitle, Tile, VsRow } from "@/components/ui/primitives";
+import { Chip, Kicker, SectionTitle, TabBar, Tile, VsRow } from "@/components/ui/primitives";
 import {
   physicalDelta,
   playerAggs,
@@ -14,6 +14,7 @@ import {
   seasonTable,
   seasonTotals,
   teamStyle,
+  thirdDistribution,
   type SeasonRow,
 } from "@/lib/selectors";
 import { useStore } from "@/lib/store";
@@ -74,7 +75,7 @@ function SeasonTab({ onPick }: { onPick: (id: string) => void }) {
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         <Tile label="Record" value={`${t.w}-${t.d}-${t.l}`} sub={`${t.played} played`} />
         <Tile label="Goals for / against" value={`${t.gf} / ${t.ga}`} sub={`xG ${t.xg} / ${t.xga}`} />
-        <Tile label="Avg possession" value={`${t.avgPoss}%`} />
+        <Tile label="Avg possession" value={`${t.avgPoss}%`} sub="tagged-event share" />
         <Tile label="Avg PPDA" value={t.avgPpda} sub="lower = more press" />
         <Tile label="Points trend" value={t.w * 3 + t.d} sub="from played matches" />
       </div>
@@ -110,8 +111,31 @@ function SeasonTab({ onPick }: { onPick: (id: string) => void }) {
 function TeamTab() {
   const world = useStore((s) => s.world);
   const style = teamStyle(world);
+  const thirds = thirdDistribution(world);
+  const t = seasonTotals(world);
   return (
     <div>
+      <SectionTitle>Game control</SectionTitle>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-2xl">
+        <Tile label="Avg possession" value={`${t.avgPoss}%`} sub="tagged-event share (CV refines)" />
+        <Tile label="Avg PPDA" value={t.avgPpda} sub="approximate from collector events" />
+        <Tile label="xG diff /match" value={(Math.round(((t.xg - t.xga) / Math.max(1, t.played)) * 100) / 100).toFixed(2)} />
+        <Tile label="Goal diff" value={t.gf - t.ga} sub={`${t.gf} for · ${t.ga} against`} />
+      </div>
+      <Kicker>Action distribution by third (ours)</Kicker>
+      <div className="max-w-2xl">
+        {thirds.map((x) => (
+          <div key={x.third} className="py-1.5">
+            <div className="flex justify-between text-[13px] mb-1">
+              <span>{x.third}</span>
+              <b>{x.pct}%</b>
+            </div>
+            <div className="h-1.5 rounded-pill bg-hairline-soft">
+              <div className="h-full rounded-pill bg-ink" style={{ width: `${x.pct}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
       <SectionTitle>Team style vs league average</SectionTitle>
       <div className="max-w-2xl">
         {style.map((s) => {
@@ -134,7 +158,8 @@ function TeamTab() {
       </div>
       <p className="text-xs text-mute mt-4">
         This page monitors the team&apos;s identity over time — the same profile Scout v5 uses for team-style fit.
-        League averages are demo baselines.
+        League averages are demo baselines. Set-piece splits arrive once the action taxonomy models corners/free kicks
+        (Collector custom actions).
       </p>
     </div>
   );
@@ -156,7 +181,7 @@ function PlayersTab() {
   }, [world, posF, sortKey, dir]);
   const cols: [string, string][] = [
     ["mins", "Mins"], ["goals", "Goals"], ["xg", "xG"], ["keyPass", "Key P"],
-    ["rec", "Rec"], ["distKm", "km"], ["sprints", "Spr"], ["load", "Load"],
+    ["rec", "Rec"], ["dist90", "km/90"], ["sprints90", "Spr/90"], ["load", "Avg load"],
   ];
   const sort = (k: string) => {
     if (sortKey === k) setDir(-dir);
@@ -194,8 +219,8 @@ function PlayersTab() {
                 <td>{r.xg}</td>
                 <td>{r.keyPass}</td>
                 <td>{r.rec}</td>
-                <td>{r.distKm}</td>
-                <td>{r.sprints}</td>
+                <td>{r.dist90}</td>
+                <td>{r.sprints90}</td>
                 <td>
                   <span className={r.load > 85 ? "text-sale font-semibold" : ""}>
                     {Math.round(r.load)}%{r.load > 85 ? " ⚠" : ""}
@@ -230,9 +255,9 @@ function MatchTab({ id }: { id: string | null }) {
           MD{m.md} · {m.ha === "H" ? `PSGC ${m.score[0]}–${m.score[1]} ${m.opp}` : `${m.opp} ${m.score[1]}–${m.score[0]} PSGC`}
         </SectionTitle>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <Tile label="xG" value={`${s.xg} — ${s.xga}`} />
-          <Tile label="Possession" value={`${s.poss}%`} />
-          <Tile label="PPDA" value={s.ppda} />
+          <Tile label="xG" value={`${s.xg} — ${s.xga}`} sub="PSGC model" />
+          <Tile label="Possession" value={`${s.poss}%`} sub={m.status === "reconciled" ? "CV-reconciled" : "tagged-event share"} />
+          <Tile label="PPDA" value={s.ppda} sub={m.status === "reconciled" ? "CV-refined" : "approx. from events"} />
           <Tile label="Field tilt" value={`${s.tilt}%`} />
         </div>
         <Kicker>Us vs them</Kicker>
@@ -313,29 +338,17 @@ export default function DashboardPage() {
   };
   return (
     <div className="py-6 pb-12">
-      <div className="flex gap-2 flex-wrap">
-        {(
-          [
-            ["season", "Season"],
-            ["team", "Team Style"],
-            ["players", "Players"],
-            ["match", "Match Report"],
-          ] as [Tab, string][]
-        ).map(([t, label]) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`rounded-pill px-4 py-2 text-sm font-medium transition-colors ${
-              tab === t ? "bg-ink text-canvas" : "bg-cloud text-mute hover:text-ink"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="ml-auto text-xs text-stone self-center">
-          provenance: collector · catapult · cv — xG = PSGC model, never mixed
-        </span>
-      </div>
+      <TabBar
+        tabs={[
+          ["season", "Season"],
+          ["team", "Team Style"],
+          ["players", "Players"],
+          ["match", "Match Report"],
+        ]}
+        active={tab}
+        onSelect={setTab}
+        right={<span className="text-xs text-stone">provenance: collector · catapult · cv — xG = PSGC model, never mixed</span>}
+      />
       <div className="mt-5">
         {tab === "season" && <SeasonTab onPick={pick} />}
         {tab === "team" && <TeamTab />}

@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Kicker, PillButton, SectionTitle, Tile } from "@/components/ui/primitives";
+import { Kicker, PillButton, SectionTitle, TabBar, Tile } from "@/components/ui/primitives";
 import { Pitch } from "@/components/pitch/Pitch";
 import { physicalDelta } from "@/lib/selectors";
 import { SQUAD } from "@/lib/sim";
@@ -69,27 +69,17 @@ export default function CvPage() {
 
   return (
     <div className="py-6 pb-12">
-      <div className="flex gap-2 flex-wrap items-center">
-        {(
-          [
-            ["pipeline", "Pipeline"],
-            ["data", "Data Model"],
-            ["heat", "Heatmaps"],
-            ["frames", "Frame Inspector"],
-          ] as [Tab, string][]
-        ).map(([t, label]) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`rounded-pill px-4 py-2 text-sm font-medium transition-colors ${
-              tab === t ? "bg-ink text-canvas" : "bg-cloud text-mute hover:text-ink"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="ml-auto text-xs text-stone">{statusLine}</span>
-      </div>
+      <TabBar
+        tabs={[
+          ["pipeline", "Pipeline"],
+          ["data", "Data Model"],
+          ["heat", "Heatmaps"],
+          ["frames", "Frame Inspector"],
+        ]}
+        active={tab}
+        onSelect={setTab}
+        right={<span className="text-xs text-stone">{statusLine}</span>}
+      />
 
       {tab === "pipeline" && (
         <div className="mt-5 max-w-3xl">

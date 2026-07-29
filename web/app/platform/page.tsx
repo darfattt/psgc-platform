@@ -11,7 +11,7 @@ import { BoardView } from "@/components/platform/BoardView";
 import { DashView } from "@/components/platform/DashView";
 import { PostView } from "@/components/platform/PostView";
 import { SetupView } from "@/components/platform/SetupView";
-import { PillButton } from "@/components/ui/primitives";
+import { PillButton, TabBar } from "@/components/ui/primitives";
 import { focusMatch, liveMatch, preMatch } from "@/lib/sim";
 import { useStore } from "@/lib/store";
 
@@ -119,18 +119,8 @@ function PlatformInner() {
       </div>
 
       {/* view tabs for the phase */}
-      <div className="flex gap-2 py-3">
-        {PHASE_TABS[phase].map((t) => (
-          <button
-            key={t.v}
-            onClick={() => setView(t.v)}
-            className={`rounded-pill px-4 py-2 text-sm font-medium transition-colors ${
-              view === t.v ? "bg-ink text-canvas" : "bg-cloud text-mute hover:text-ink"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="py-3">
+        <TabBar tabs={PHASE_TABS[phase].map((t) => [t.v, t.label] as [View, string])} active={view} onSelect={setView} />
       </div>
 
       {view === "setup" && <SetupView />}

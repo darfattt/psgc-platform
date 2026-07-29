@@ -45,7 +45,6 @@ export const FORM_COORDS: Record<string, [number, number][]> = {
 
 export const DEFAULT_ACTIONS = ["Shot", "Key Pass", "Cross", "Dribble", "Tackle", "Interception", "Recovery", "Press", "Loss", "Foul", "Clearance", "Save"];
 export const EXTRA_ACTIONS = ["Long Ball Trap", "Press Trigger", "2nd Ball Win", "Switch Play"];
-export const TEAM_NAME = "PSGC";
 export const OPP_PLAYERS = [70, 77, 80, 88, 90, 99];
 
 export const FIXTURES: [string, "H" | "A"][] = [
@@ -87,7 +86,7 @@ export function makeRng(seed: number) {
 
 type Rng = () => number;
 
-const round1 = (x: number) => Math.round(x * 10) / 10;
+export const round1 = (x: number) => Math.round(x * 10) / 10;
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
 function pushEvent(w: World, m: Match, ev: Omit<MatchEvent, "id">): MatchEvent {

@@ -191,7 +191,7 @@ export function BoardView() {
             key={t}
             title={label}
             onClick={() => setTool(t)}
-            className={`rounded-card w-11 h-11 text-lg border transition-colors ${
+            className={`rounded-pill w-11 h-11 text-lg border transition-colors ${
               tool === t ? "bg-ink text-canvas border-ink" : "bg-cloud border-transparent hover:border-ink"
             }`}
           >
@@ -209,10 +209,10 @@ export function BoardView() {
             />
           ))}
         </div>
-        <button title="Undo" onClick={() => { undoShape(); setAiCards(null); }} className="rounded-card w-11 h-11 bg-cloud hover:border-ink border border-transparent">
+        <button title="Undo" onClick={() => { undoShape(); setAiCards(null); }} className="rounded-pill w-11 h-11 bg-cloud hover:border-ink border border-transparent">
           ↩
         </button>
-        <button title="Clear board" onClick={() => { clearBoard(); setAiCards(null); toast("Board cleared"); }} className="rounded-card w-11 h-11 bg-cloud text-sale hover:border-sale border border-transparent">
+        <button title="Clear board" onClick={() => { clearBoard(); setAiCards(null); toast("Board cleared"); }} className="rounded-pill w-11 h-11 bg-cloud text-sale hover:border-sale border border-transparent">
           ✕
         </button>
       </div>
@@ -270,7 +270,7 @@ export function BoardView() {
       {/* side panel */}
       <div>
         <div className="grid grid-cols-2 gap-2">
-          <Tile label="Possession" value={`${Math.round(m.possUs)}%`} sub={`them ${Math.round(100 - m.possUs)}%`} />
+          <Tile label="Possession" value={`${Math.round(m.possUs)}%`} sub={`them ${Math.round(100 - m.possUs)}% · tagged share`} />
           <Tile label="Shots" value={a.shotsUs.length} sub={`them ${a.shotsTh.length}`} />
           <Tile label="xG (PSGC model)" value={a.xgUs.toFixed(2)} sub={`them ${a.xgTh.toFixed(2)}`} />
           <Tile label="Recoveries" value={a.rec} sub={`${a.rec >= a.losses ? "+" : ""}${a.rec - a.losses} vs losses`} />

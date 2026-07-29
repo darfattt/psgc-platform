@@ -3,7 +3,7 @@
  * The modules own NO data (accepted wayfinder ticket 02): every number here
  * derives from events + physical samples in the shared world.
  */
-import { computeSummary, zoneRow } from "./sim";
+import { computeSummary, round1, zoneRow } from "./sim";
 import type { Match, MatchSummary, World } from "./types";
 
 export interface SeasonRow extends MatchSummary {
@@ -36,13 +36,16 @@ export interface PlayerRow {
   xg: number;
   keyPass: number;
   rec: number;
-  distKm: number;
-  sprints: number;
-  load: number; // latest match load (rotation flag when > 85)
+  dist90: number; // km per 90 (DASHBOARD-PLAN §3: "distance/90, sprints/90, average load")
+  sprints90: number;
+  load: number; // average load across matches with physical data (rotation flag when > 85)
 }
 
 export function playerAggs(w: World): PlayerRow[] {
-  const rows = new Map<number, PlayerRow>();
+  type Acc = Omit<PlayerRow, "dist90" | "sprints90" | "load"> & {
+    distKm: number; sprints: number; loadSum: number; physMatches: number;
+  };
+  const rows = new Map<number, Acc>();
   for (const m of w.season) {
     if (!m.events.length && !Object.keys(m.physical).length) continue;
     const mins = m.status === "live" ? m.clockSec / 60 : m.summary ? 90 : 0;
@@ -50,7 +53,8 @@ export function playerAggs(w: World): PlayerRow[] {
       const p = w.squad.find((x) => x.n === n);
       const r = rows.get(n) ?? {
         n, name: p?.name ?? `#${n}`, pos: p?.pos ?? "", mins: 0,
-        goals: 0, xg: 0, keyPass: 0, rec: 0, distKm: 0, sprints: 0, load: 0,
+        goals: 0, xg: 0, keyPass: 0, rec: 0,
+        distKm: 0, sprints: 0, loadSum: 0, physMatches: 0,
       };
       r.mins += mins;
       for (const e of m.events) {
@@ -64,14 +68,37 @@ export function playerAggs(w: World): PlayerRow[] {
       if (phys) {
         r.distKm += phys.distKm;
         r.sprints += phys.sprints;
-        r.load = phys.load;
+        r.loadSum += phys.load;
+        r.physMatches++;
       }
       rows.set(n, r);
     }
   }
   return [...rows.values()]
-    .map((r) => ({ ...r, xg: Math.round(r.xg * 10) / 10, distKm: Math.round(r.distKm * 10) / 10, mins: Math.round(r.mins) }))
+    .map(({ distKm, sprints, loadSum, physMatches, ...r }) => ({
+      ...r,
+      xg: round1(r.xg),
+      mins: Math.round(r.mins),
+      dist90: r.mins ? round1((distKm / r.mins) * 90) : 0,
+      sprints90: r.mins ? round1((sprints / r.mins) * 90) : 0,
+      load: physMatches ? Math.round(loadSum / physMatches) : 0,
+    }))
     .sort((a, b) => b.goals - a.goals || b.xg - a.xg);
+}
+
+/** Our action share by third (own / middle / final) across played matches — Team Style block. */
+export function thirdDistribution(w: World): { third: string; pct: number }[] {
+  const evs = w.season.filter((m) => m.summary).flatMap((m) =>
+    m.events.filter((e) => e.team === "us" && e.status !== "rejected"),
+  );
+  const tot = Math.max(1, evs.length);
+  const share = (lo: number, hi: number) =>
+    Math.round((evs.filter((e) => zoneRow(e.zone) >= lo && zoneRow(e.zone) <= hi).length / tot) * 100);
+  return [
+    { third: "Own third", pct: share(0, 1) },
+    { third: "Middle third", pct: share(2, 3) },
+    { third: "Final third", pct: share(4, 5) },
+  ];
 }
 
 /** League-average baselines (static demo values from df-dashboard.html). */

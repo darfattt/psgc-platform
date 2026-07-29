@@ -63,6 +63,36 @@ export function Chip({
   );
 }
 
+/** The module-level pill tab strip (dashboard, cv, platform views). */
+export function TabBar<T extends string>({
+  tabs,
+  active,
+  onSelect,
+  right,
+}: {
+  tabs: [T, string][];
+  active: T;
+  onSelect: (t: T) => void;
+  right?: React.ReactNode;
+}) {
+  return (
+    <div className="flex gap-2 flex-wrap items-center">
+      {tabs.map(([t, label]) => (
+        <button
+          key={t}
+          onClick={() => onSelect(t)}
+          className={`rounded-pill px-4 py-2 text-sm font-medium transition-colors ${
+            active === t ? "bg-ink text-canvas" : "bg-cloud text-mute hover:text-ink"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+      {right != null && <span className="ml-auto self-center">{right}</span>}
+    </div>
+  );
+}
+
 export function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between mt-8 mb-3">

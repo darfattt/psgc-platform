@@ -10,12 +10,6 @@ import { useState } from "react";
 type Info = { title: string; kicker: string; body: string; phase: string };
 
 const INFO: Record<string, Info> = {
-  collector: {
-    title: "Data Collector",
-    kicker: "HUMAN INPUT · NEAR-LIVE",
-    body: "UI tablet on the bench: the analyst taps player → zone → action (or speaks — '9 shot 14') to capture coaching-relevant events with a timestamp. Target: under 2 seconds per event.",
-    phase: "Working module — open Matchday to run it.",
-  },
   catapult: {
     title: "Catapult Physical Stats",
     kicker: "AUTOMATED FEED · NEAR-LIVE",
@@ -128,7 +122,7 @@ export default function Hub() {
 
       <div className="flex flex-col lg:flex-row gap-8 mt-10">
         <Lane label="Input">
-          <NodeCard soft active={info === "collector"} onClick={() => setInfo("collector")} kicker="Human input · near-live" title="Data Collector" lines={["UI tablet — analyst on the bench"]} />
+          <NodeCard href="/platform" kicker="Human input · near-live" title="Data Collector" lines={["UI tablet — analyst on the bench", "Open the Matchday module →"]} />
           <NodeCard soft active={info === "catapult"} onClick={() => setInfo("catapult")} kicker="Automated feed · near-live" title="Catapult Physical Stats" lines={["API access · polled during the match"]} />
           <NodeCard soft active={info === "video"} onClick={() => setInfo("video")} kicker="Recorded · enters D+1 queue" title="Matches / Training Video" lines={["Wide-view fixed camera"]} />
         </Lane>

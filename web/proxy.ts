@@ -24,7 +24,11 @@ function unlock(res: NextResponse, secret: string) {
 
 export function proxy(req: NextRequest) {
   const secret = process.env.GATE_SECRET;
-  if (!secret) return NextResponse.next(); // dev / not configured — open
+  if (!secret) {
+    // fail CLOSED in production (ticket 01): a forgotten env var must not publish squad data
+    if (process.env.NODE_ENV === "development") return NextResponse.next();
+    return new NextResponse("Gate not configured", { status: 503 });
+  }
 
   // 1. already unlocked on this device
   if (req.cookies.get(COOKIE)?.value === secret) return NextResponse.next();
@@ -41,7 +45,7 @@ export function proxy(req: NextRequest) {
   const auth = req.headers.get("authorization");
   if (auth?.startsWith("Basic ")) {
     try {
-      const [, pass] = atob(auth.slice(6)).split(":");
+      const pass = atob(auth.slice(6)).split(":").slice(1).join(":"); // password may contain ":"
       if (pass === secret) return unlock(NextResponse.next(), secret);
     } catch {
       /* malformed header → prompt again */
@@ -55,5 +59,5 @@ export function proxy(req: NextRequest) {
 
 export const config = {
   // gate pages only; let Next internals and static assets through
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt).*)"],
 };

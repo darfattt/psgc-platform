@@ -184,7 +184,10 @@ describe("selectors (the dashboard owns no data)", () => {
     const rows = playerAggs(w);
     const dimas = rows.find((r) => r.n === 9)!;
     expect(dimas.mins).toBeGreaterThanOrEqual(540); // 5×90 + live
-    expect(dimas.distKm).toBeGreaterThan(0);
+    expect(dimas.dist90).toBeGreaterThan(5); // km per 90 — outfielder runs 8-12
+    expect(dimas.dist90).toBeLessThan(16);
+    expect(dimas.load).toBeGreaterThan(0); // averaged across matches with physical data
+    expect(dimas.load).toBeLessThanOrEqual(100);
     expect(rows[0].goals).toBeGreaterThanOrEqual(rows.at(-1)!.goals);
   });
 

@@ -19,7 +19,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1, // tablet app feel: no pinch-zoom of the chrome
 };
 
 export default function RootLayout({

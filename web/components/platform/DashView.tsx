@@ -29,7 +29,7 @@ export function DashView() {
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         <Tile label="Score" value={`${m.score[0]} — ${m.score[1]}`} />
         <Tile label="xG for / against" value={`${a.xgUs.toFixed(2)} / ${a.xgTh.toFixed(2)}`} />
-        <Tile label="Possession" value={`${Math.round(m.possUs)}%`} />
+        <Tile label="Possession" value={`${Math.round(m.possUs)}%`} sub="tagged-event share" />
         <Tile label="Team distance" value={`${distTot.toFixed(1)} km`} sub="Catapult (sim)" />
         <Tile label="Events captured" value={m.events.length} />
       </div>
