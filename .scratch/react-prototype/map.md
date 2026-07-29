@@ -32,8 +32,8 @@ A deployed Next.js app — **"PSGC Platform"** — at a protected Vercel URL. La
 - [Tactical board](issues/09-tactical-board.md) — pointer-event draw layer, tools/colors/undo, player drag as UI ink, rule-based board read.
 - [Reports dashboard](issues/10-dashboard-module.md) — four tabs, selector-only data, CV badges live-flip; hand-rolled SVG charts per DESIGN.md.
 - [CV modelling module](issues/11-cv-modelling-module.md) — pipeline + Run-D+1 (mutates shared world), grains, heat + physical validation, frame inspector. D+1 demo = button-triggered (fog resolved).
-- [Vercel project + protection](issues/05-vercel-project.md) — GitHub + Vercel wired, Root Directory `web` (CLI default `.` would break git builds), git connected for auto-deploy, `GATE_SECRET` on Production + Preview.
-- [Production deploy + smoke test](issues/12-production-deploy.md) — live at https://psgc-platform.vercel.app; all four modules 200 behind the gate; gate matrix verified on the real URL. Tablet smoke test is the one user-side leftover.
+- [Vercel project + protection](issues/05-vercel-project.md) — GitHub + Vercel wired, Root Directory `web` (CLI default `.` would break git builds), git connected for auto-deploy. Gate since removed — the app is public (see the ticket).
+- [Production deploy + smoke test](issues/12-production-deploy.md) — live at https://psgc-platform.vercel.app; all four modules 200 on the real URL; now public (gate removed). Tablet smoke test is the one user-side leftover.
 
 ## Not yet specified
 

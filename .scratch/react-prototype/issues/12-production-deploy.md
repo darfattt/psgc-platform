@@ -22,4 +22,6 @@ test on the deployed URL — user-driven.
 
 Verified on the production URL: all four routes 200 behind the gate (`/`, `/platform`, `/dashboard`, `/cv`); hub renders every module node; gate matrix 401/401/200/200/200. Local verification held: 24 tests, tsc + eslint clean, prod build 5 static routes + proxy.
 
+Update 29 Jul 2026: the gate was removed at the user's request — all four routes now serve publicly with no key, cookie, or basic-auth prompt. See [ticket 05](./05-vercel-project.md).
+
 Outstanding (user, on-device): tablet smoke test — pointer events on the board and layout at tablet width are the known snags flagged in VERCEL-PLAN.md.

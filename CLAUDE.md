@@ -66,7 +66,7 @@ The HTML prototypes already declare these as CSS custom properties (`--ink`, `--
 - **Tag metric provenance, always.** Wyscout xG ≠ Opta xG ≠ DF's own model; collector ≠ catapult ≠ cv. Every row and every displayed metric carries its source; never mix silently. CV never overwrites Collector events — it writes `cv_events` plus an `event_reconciliation` audit row.
 - **Fit scores are decision-support, not truth.** League-strength coefficients are first-pass estimates (4/6 on the labeled validation set); never show a Tier without its confidence, minutes, and sample context. The `validate.py` regression must stay ≥4/6.
 - **Keep raw data private.** Wyscout/Opta/SkillCorner licensing restricts storage and redistribution — gate exports, never expose a provider's raw feed. Own-camera CV data is the exception (first-party) but still under club privacy policy.
-- **Secrets in Vercel/env only** — `GROQ_API_KEY`, `GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY`. Keep Deployment Protection on until auth exists, since squad data shouldn't be public.
+- **Secrets in Vercel/env only** — `GROQ_API_KEY`, `GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY`. The prototype is deliberately public (no gate, no login) because it runs on invented simulator fixtures only — the moment real squad data enters, access control has to come back first.
 - **Design for tracking data now.** Schemas carry nullable physical/off-ball columns (high-speed runs, sprint distance, pressing intensity) so a future SkillCorner-class feed needs no migration.
 
 ## AI stack convention
