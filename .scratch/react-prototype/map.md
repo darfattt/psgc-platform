@@ -1,0 +1,42 @@
+# Map: PSGC Platform — React prototype to Vercel
+
+Labels: wayfinder:map
+Status: open
+
+## Destination
+
+A deployed Next.js app — **"PSGC Platform"** — at a protected Vercel URL. Landing page `/` is the architecture diagram as a hub: every node clickable, module nodes routing into four working modules (platform setup/collector/board/dash/post, full reports dashboard, CV modelling) that share **one simulated data world**. Parity with the four HTML prototypes, styled per `DESIGN.md`. Done = the URL exists and a coach can walk hub → tag a match → see it in the dashboard → watch D+1 CV land.
+
+## Notes
+
+- **Execution override:** this map carries the build, not just the decisions — build tickets run to the deployed URL.
+- **Naming:** product name and title are **"PSGC Platform"** everywhere. Not "DF Football Platform", not "NEAR". (Settled during charting, 29 Jul 2026.)
+- Charting decisions (settled with the user, no tickets): scope = VERCEL-PLAN Phase 1 + arch hub; **all four** prototypes port as modules; code lives in `web/` inside this repo → GitHub `psgc-platform` → Vercel (root directory `web/`); all arch nodes clickable (non-module nodes open info panels); modules share one sim world.
+- Specs: the HTML files are behavior spec — *copy behavior, not code* (`CLAUDE.md`). Port maps in `VERCEL-PLAN.md`; dashboard pages in `DASHBOARD-PLAN.md`; CV tabs in `CV-MODELLING-PLAN.md`.
+- Stack: Next.js 16 · React 19 · TypeScript · Tailwind v4 · Zustand. `DESIGN.md` is binding — tokens by name, no ad-hoc colors/shadows.
+- Skills to consult: `/prototype` (data-model ticket), `/tdd` (sim/insights modules), `vercel:deploy` + `vercel:nextjs` (deploy tickets).
+
+## Decisions so far
+
+<!-- one line per closed ticket: gist + link -->
+
+- [Shared-world data model](issues/02-shared-world-data-model.md) — accepted: live match = next season row on one lifecycle (pre→live→FT→cv_pending→reconciled); dashboard is pure selectors over events+physical (owns no data); CV corrects/backfills/never deletes; physical bucketed per source; board ink stays a UI slice. Validated prototype in `prototype-shared-world/`.
+- [Protect the prototype URL on Vercel](issues/01-protect-prototype-url.md) — roll our own middleware gate on the free production URL: secret-link (`?key=…`) sets a 180-day cookie, basic-auth fallback; on Hobby, Vercel-native protection can never cover production and coaches have no Vercel accounts. Snippet + env setup in the ticket.
+
+## Not yet specified
+
+- Cross-module navigation chrome — back-to-hub pattern vs persistent header; decide while building the hub and first module.
+- What "D+1 processing" looks like as a demo interaction (instant button? timed reveal? diff note per DASHBOARD-PLAN §4.3) — sharpens after the shared-world data model resolves.
+- Fate of the platform module's built-in simple `dash` view once the full dashboard module exists — redirect, embed, or keep both; sharpens after the dashboard port.
+
+## Out of scope
+
+Ruled out with the user at charting (later phases of `VERCEL-PLAN.md` / `DF-RESEARCH.md`):
+
+- PWA / offline-first install
+- Real Web Speech API (simulated speech stays)
+- AI serverless route (Groq/Gemini) — rule-based board read stays
+- Supabase, auth, Realtime, Catapult adapter
+- Merge into the Scout v5 monorepo
+- Tablet gesture hardening (pinch/zoom, palm rejection, pressure pen)
+- Board PNG export, demo-mode toggle (Phase 2 items)

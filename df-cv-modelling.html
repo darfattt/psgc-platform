@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DF Football Platform — CV Data Modelling</title>
+<style>
+:root{--ink:#111111;--canvas:#ffffff;--cloud:#f5f5f5;--charcoal:#39393b;--mute:#707072;--stone:#9e9ea0;
+--hairline:#cacacb;--hairline-soft:#e5e5e5;--sale:#d30005;--success:#007d48;--info:#1151ff;--teal:#0a7281;--pill:9999px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--canvas);color:var(--ink);font-size:16px;line-height:1.5}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.utility{background:var(--cloud);height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:12px;font-weight:500;color:var(--mute)}
+.utility b{color:var(--ink)}
+.nav{height:60px;display:flex;align-items:center;gap:24px;padding:0 24px;border-bottom:1px solid var(--hairline-soft);position:sticky;top:0;background:var(--canvas);z-index:50}
+.wordmark{font-weight:800;font-size:22px;text-transform:uppercase}
+.wordmark span{color:var(--mute);font-weight:500;font-size:12px;letter-spacing:1px;margin-left:8px}
+.tabs{display:flex;gap:4px;margin-left:16px}
+.tab{padding:10px 16px;font-size:14px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;text-transform:uppercase;letter-spacing:.4px}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink)}
+.view{display:none;padding:24px;max-width:1360px;margin:0 auto}
+.view.active{display:block}
+.kicker{font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+h1.display{font-weight:800;text-transform:uppercase;line-height:.95;letter-spacing:-1px;font-size:44px;margin-bottom:16px}
+h2.section-h{font-size:20px;font-weight:700;text-transform:uppercase;margin-bottom:14px}
+.card{background:var(--canvas);border:1px solid var(--hairline-soft);padding:20px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--pill);border:1px solid var(--hairline);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.badge.sim{border-color:var(--info);color:var(--info)}
+.badge.ok{border-color:var(--success);color:var(--success)}
+.mode-note{background:var(--cloud);padding:10px 16px;font-size:13px;color:var(--charcoal);margin-bottom:20px}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:start}
+.pitch-wrap{position:relative;background:var(--cloud);border:1px solid var(--hairline);max-width:560px;margin:0 auto}
+.pitch-svg{display:block;width:100%;height:auto}
+.pline{stroke:#b9b9bb;stroke-width:1.2;fill:none}
+.btn{height:44px;padding:0 24px;border-radius:var(--pill);background:var(--ink);color:#fff;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.btn.secondary{background:var(--cloud);color:var(--ink)}
+.btn.small{height:36px;padding:0 16px;font-size:13px}
+.controls{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+input[type=range]{flex:1;accent-color:#111}
+.chips{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.chip{padding:6px 14px;border-radius:var(--pill);border:1px solid var(--hairline);font-size:13px;font-weight:600}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.tile{background:var(--cloud);padding:14px 16px}
+.tile .v{font-size:24px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.tile .l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--mute)}
+.statline{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--hairline-soft)}
+.statline b{font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:var(--mute);margin-top:8px}
+.schema{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--cloud);padding:16px;overflow-x:auto;line-height:1.7}
+.schema b{color:var(--teal)}
+.schema i{color:var(--mute);font-style:normal}
+.pipe-step{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--hairline-soft);font-size:14px}
+.pipe-step .st{margin-left:auto;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--success)}
+.legend{display:flex;gap:18px;font-size:12px;font-weight:600;color:var(--charcoal);margin-bottom:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+@media(max-width:1024px){.grid2{grid-template-columns:1fr}h1.display{font-size:32px}.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="utility"><div>DF FOOTBALL PLATFORM — CV DATA MODELLING · PROTOTYPE v0.1</div><div><b>D+1 SEQUENCE</b> · MD4 DF FC 1—1 GARUDA UTD</div></div>
+<div class="nav">
+  <div class="wordmark">DF<span>CV Data Modelling</span></div>
+  <div class="tabs">
+    <button class="tab active" data-v="track" onclick="go('track')">Tracking Playback</button>
+    <button class="tab" data-v="heat" onclick="go('heat')">Heatmaps</button>
+    <button class="tab" data-v="control" onclick="go('control')">Pitch Control</button>
+    <button class="tab" data-v="model" onclick="go('model')">Data Model</button>
+  </div>
+  <span class="badge sim" style="margin-left:auto">Tracking data simulated (10 fps)</span>
+</div>
+
+<!-- TRACKING -->
+<div class="view active" id="v-track">
+  <div class="kicker">Data Team · from wide-view video, D+1 (~24h after match)</div>
+  <h1 class="display">Tracking Playback</h1>
+  <div class="mode-note">What the CV sequence extracts from the fixed wide-view camera: <b>player + ball positions ~10–25 fps</b>, mapped to pitch coordinates via homography. This demo simulates a possession sequence; real data replaces the generator, the UI stays the same.</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="pitch-wrap"><svg class="pitch-svg" id="trackP" viewBox="0 0 68 105"></svg></div>
+      <div class="controls">
+        <button class="btn small" id="playBtn" onclick="togglePlay()">▶ Play</button>
+        <input type="range" id="scrub" min="0" max="599" value="0" oninput="seek(+this.value)">
+        <span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums" id="frameLbl">0.0s</span>
+      </div>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" id="trailsCk" checked onchange="draw()"> trails</label>
+        <label class="chip"><input type="checkbox" id="hsrCk" checked onchange="draw()"> high-speed runs</label>
+        <label class="chip"><input type="checkbox" id="hullCk" onchange="draw()"> team shape (hull)</label>
+      </div>
+      <div class="legend"><span><i style="background:#111"></i>DF FC</span><span><i style="background:#9e9ea0"></i>Garuda Utd</span><span><i style="background:#d30005"></i>high-speed run &gt;19.8 km/h</span><span><i style="background:#0a7281"></i>ball</span></div>
+    </div>
+    <div>
+      <div class="tiles" style="grid-template-columns:repeat(2,1fr)" id="trackTiles"></div>
+      <div class="card">
+        <h2 class="section-h">Frame Inspector</h2>
+        <div id="frameInfo" class="hint">Press play — per-frame derived values appear here.</div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h2 class="section-h">Why tracking matters</h2>
+        <p style="font-size:14px">The Collector captures <b>on-ball events</b> (~1–2/min per player). Tracking captures <b>everyone, always</b> — off-ball runs, defensive shape, press distances. It converts "what happened" into "how and why it happened", and validates Catapult's physical numbers independently.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HEATMAPS -->
+<div class="view" id="v-heat">
+  <div class="kicker">Derived Layer 1 · occupancy</div>
+  <h1 class="display">Player Heatmaps</h1>
+  <div class="mode-note">Aggregated position density over the sequence — per player or whole team. From tracking, not tagged events, so it includes all off-ball movement.</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="chips" id="heatChips"></div>
+      <div class="pitch-wrap"><svg class="pitch-svg" id="heatP" viewBox="0 0 68 105"></svg></div>
+    </div>
+    <div class="card">
+      <h2 class="section-h" id="heatTitle">Team occupancy</h2>
+      <div id="heatStats"></div>
+      <p class="hint">Density grid 12×8 cells. In production: full-match aggregation, per-phase splits (in/out of possession), and comparison vs role template from Scout v5.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PITCH CONTROL -->
+<div class="view" id="v-control">
+  <div class="kicker">Derived Layer 2 · space model</div>
+  <h1 class="display">Pitch Control</h1>
+  <div class="mode-note">Which team controls each area of the pitch at a moment in time — the simplest spatial model (nearest-player dominance here; Voronoi/physics-based in production). This is the foundation for pass-option value, press escape routes, and xT-style models.</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="pitch-wrap"><svg class="pitch-svg" id="ctrlP" viewBox="0 0 68 105"></svg></div>
+      <div class="controls">
+        <input type="range" id="ctrlScrub" min="0" max="599" value="120" oninput="drawControl(+this.value)">
+        <span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums" id="ctrlLbl">12.0s</span>
+      </div>
+      <div class="legend"><span><i style="background:rgba(17,17,17,.55)"></i>DF FC control</span><span><i style="background:rgba(158,158,160,.55)"></i>Garuda control</span></div>
+    </div>
+    <div>
+      <div class="tiles" style="grid-template-columns:repeat(2,1fr)" id="ctrlTiles"></div>
+      <div class="card">
+        <h2 class="section-h">Model roadmap</h2>
+        <div class="pipe-step"><span>v1 · Nearest-player (this demo)</span><span class="st">now</span></div>
+        <div class="pipe-step"><span>v2 · Voronoi + velocity intercept</span><span class="st" style="color:var(--info)">next</span></div>
+        <div class="pipe-step"><span>v3 · Probabilistic (Spearman-style)</span><span class="st" style="color:var(--stone)">later</span></div>
+        <div class="pipe-step"><span>xT / possession-value on top → feeds Scout v5 "Player Impact"</span><span class="st" style="color:var(--stone)">later</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DATA MODEL -->
+<div class="view" id="v-model">
+  <div class="kicker">Data Team · storage & lineage</div>
+  <h1 class="display">Data Model</h1>
+  <div class="mode-note">The D+1 sequence writes three grains into the same Supabase as Scout v5 — every row provenance-tagged (<b>collector · catapult · cv</b>), never silently mixed.</div>
+  <div class="grid2">
+    <div class="card">
+      <h2 class="section-h">Tables (new grains)</h2>
+      <div class="schema">
+<b>tracking_frames</b>            <i>-- ~10–25 fps × 90 min ≈ 1.5–3.5M rows/match → partition per match</i><br>
+  match_id · frame_no · ts_ms<br>
+  entity <i>(player_id | ball)</i> · team<br>
+  x, y <i>(pitch metres, homography-mapped)</i><br>
+  speed_kmh · confidence<br><br>
+<b>cv_events</b>                  <i>-- auto-detected from tracks</i><br>
+  match_id · ts_ms · type <i>(pass|carry|shot|press|run)</i><br>
+  player_id · x, y · end_x, end_y<br>
+  source = 'cv' · model_version<br><br>
+<b>event_reconciliation</b>       <i>-- tablet ↔ CV alignment audit</i><br>
+  collector_event_id ↔ cv_event_id<br>
+  action <i>(matched|zone_corrected|backfilled|rejected)</i><br>
+  delta_ts_ms · delta_zone<br><br>
+<b>physical_derived</b>           <i>-- CV-computed physical, validates Catapult</i><br>
+  match_id · player_id · distance_m · hsr_m<br>
+  sprints · top_speed_kmh · vs_catapult_pct
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:20px">
+        <h2 class="section-h">D+1 pipeline lineage</h2>
+        <div class="pipe-step"><span>1 · Video upload (wide view, full match)</span><span class="st">input</span></div>
+        <div class="pipe-step"><span>2 · Detection: players + ball (YOLO-class)</span><span class="st">bronze</span></div>
+        <div class="pipe-step"><span>3 · Tracking: identity across frames (ByteTrack-class)</span><span class="st">bronze</span></div>
+        <div class="pipe-step"><span>4 · Homography: pixels → pitch metres</span><span class="st">silver</span></div>
+        <div class="pipe-step"><span>5 · Team/kit clustering + number OCR assist</span><span class="st">silver</span></div>
+        <div class="pipe-step"><span>6 · Auto events + reconciliation vs Collector</span><span class="st">gold</span></div>
+        <div class="pipe-step"><span>7 · Derived models: heatmaps · pitch control · physical validation</span><span class="st">gold</span></div>
+        <div class="pipe-step"><span>8 · Upsert to Supabase → scout-engine + Dashboard refresh</span><span class="st">serve</span></div>
+      </div>
+      <div class="card">
+        <h2 class="section-h">Volume & cost reality</h2>
+        <div class="statline"><span>Frames per match (10 fps)</span><b>~54,000</b></div>
+        <div class="statline"><span>Rows (23 entities)</span><b>~1.2M</b></div>
+        <div class="statline"><span>Storage per match (parquet)</span><b>~40–80 MB</b></div>
+        <div class="statline"><span>GPU time per match (batch)</span><b>~1–3 h</b></div>
+        <div class="statline"><span>Fits 24h D+1 window</span><b style="color:var(--success)">yes, with queue</b></div>
+        <p class="hint">Keep raw video + parquet in storage buckets; only aggregates and events live in Postgres. Raw frames stream to the lab (Streamlit) for R&D.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:12px 24px;border-radius:9999px;font-size:14px;font-weight:600;transition:transform .25s;z-index:99"></div>
+
+<script>
+/* ---------------- simulated tracking data ---------------- */
+const FPS=10,FRAMES=600; // 60s sequence
+const HOME_ANCH=[[34,99],[58,81],[44,85],[24,85],[10,81],[34,66],[48,56],[20,56],[56,30],[34,22],[12,30]];
+const AWAY_ANCH=[[34,6],[10,24],[24,20],[44,20],[58,24],[34,39],[20,49],[48,49],[12,75],[34,83],[56,75]];
+const NAMES=["Rendy","Asnawi","Rizky","Fachri","Pratama","Marc","Ricky","Ezra","Saddil","Dimas","Egy"];
+const NUMS=[1,2,5,4,3,6,8,10,7,9,11];
+// deterministic pseudo-random (no Math.random at module scope needed but fine to use once at load)
+let seed=42;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+// generate ball path: smooth random walk biased upfield then back
+const ball=[];{let bx=34,by=60,vx=0,vy=-0.4;
+ for(let f=0;f<FRAMES;f++){vx+=(rnd()-0.5)*0.3;vy+=(rnd()-0.5)*0.3+(by>52?-0.05:0.03);
+  vx*=0.94;vy*=0.94;bx=Math.min(66,Math.max(2,bx+vx));by=Math.min(103,Math.max(2,by+vy));ball.push([bx,by]);}}
+// players: anchor + drift toward ball (weighted) + noise; away mirrors
+function genTeam(anchors,pull){
+ return anchors.map((a,idx)=>{const path=[];let x=a[0],y=a[1];
+  for(let f=0;f<FRAMES;f++){const [bx,by]=ball[f];
+   const k=idx===0?0.004:pull; // GK barely moves
+   x+=(a[0]-x)*0.02+(bx-x)*k+(rnd()-0.5)*0.5;
+   y+=(a[1]-y)*0.02+(by-y)*k+(rnd()-0.5)*0.5;
+   x=Math.min(66,Math.max(2,x));y=Math.min(103,Math.max(2,y));path.push([x,y]);}
+  return path;});}
+const HOME=genTeam(HOME_ANCH,0.02),AWAY=genTeam(AWAY_ANCH,0.016);
+// speeds (km/h) per frame per player
+function speed(path,f){if(f===0)return 0;const[x1,y1]=path[f-1],[x2,y2]=path[f];
+ return Math.hypot(x2-x1,y2-y1)*FPS*3.6;}
+
+/* ---------------- shared pitch ---------------- */
+function pitchLines(){return `<rect x="0" y="0" width="68" height="105" fill="#f5f5f5"/>
+ <rect x="0.6" y="0.6" width="66.8" height="103.8" class="pline"/>
+ <line x1="0.6" y1="52.5" x2="67.4" y2="52.5" class="pline"/>
+ <circle cx="34" cy="52.5" r="9.15" class="pline"/>
+ <rect x="13.84" y="0.6" width="40.32" height="16.5" class="pline"/>
+ <rect x="13.84" y="88" width="40.32" height="16.5" class="pline"/>`;}
+const $=id=>document.getElementById(id);
+function go(v){document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.v===v));
+ document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id==="v-"+v));
+ if(v==="heat")drawHeat();if(v==="control")drawControl(+$("ctrlScrub").value);}
+
+/* ---------------- playback ---------------- */
+let cur=0,playing=false,ptimer=null;
+function togglePlay(){playing=!playing;$("playBtn").textContent=playing?"⏸ Pause":"▶ Play";
+ if(playing&&!ptimer)ptimer=setInterval(()=>{cur=(cur+1)%FRAMES;$("scrub").value=cur;draw();},100);
+ if(!playing&&ptimer){clearInterval(ptimer);ptimer=null;}}
+function seek(f){cur=f;draw();}
+function hull(points){ // gift wrapping, small n
+ const pts=[...points].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const lo=[];for(const p of pts){while(lo.length>=2&&cross(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+ const up=[];for(const p of pts.reverse()){while(up.length>=2&&cross(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+ return lo.slice(0,-1).concat(up.slice(0,-1));}
+function draw(){
+ const f=cur;let s=pitchLines();
+ const trails=$("trailsCk").checked,hsr=$("hsrCk").checked,sh=$("hullCk").checked;
+ if(sh){const outf=HOME.slice(1).map(p=>p[f]); // exclude GK
+  const h=hull(outf);s+=`<polygon points="${h.map(p=>p.join(",")).join(" ")}" fill="rgba(17,17,17,.07)" stroke="#111" stroke-width="0.4" stroke-dasharray="1.5 1.5"/>`;}
+ if(trails){const t0=Math.max(0,f-15);
+  HOME.forEach(p=>{s+=`<polyline points="${p.slice(t0,f+1).map(q=>q.join(",")).join(" ")}" fill="none" stroke="rgba(17,17,17,.25)" stroke-width="0.5"/>`;});
+  AWAY.forEach(p=>{s+=`<polyline points="${p.slice(t0,f+1).map(q=>q.join(",")).join(" ")}" fill="none" stroke="rgba(158,158,160,.3)" stroke-width="0.5"/>`;});}
+ AWAY.forEach((p,i)=>{const[x,y]=p[f];s+=`<circle cx="${x}" cy="${y}" r="1.7" fill="#9e9ea0"/>`;});
+ HOME.forEach((p,i)=>{const[x,y]=p[f];const sp=speed(p,f);const hot=hsr&&sp>19.8;
+  s+=`<circle cx="${x}" cy="${y}" r="1.9" fill="#111" ${hot?'stroke="#d30005" stroke-width="0.9"':''}/>
+      <text x="${x}" y="${y}" font-size="1.9" fill="#fff" text-anchor="middle" dominant-baseline="central" font-weight="700">${NUMS[i]}</text>`;});
+ const[bx,by]=ball[f];s+=`<circle cx="${bx}" cy="${by}" r="1" fill="#0a7281" stroke="#fff" stroke-width="0.3"/>`;
+ $("trackP").innerHTML=s;
+ $("frameLbl").textContent=(f/FPS).toFixed(1)+"s";
+ // tiles + inspector
+ const sps=HOME.map(p=>speed(p,f));
+ const maxI=sps.indexOf(Math.max(...sps));
+ const hsrCount=sps.filter(v=>v>19.8).length;
+ const outf=HOME.slice(1).map(p=>p[f]);
+ const width=Math.max(...outf.map(p=>p[0]))-Math.min(...outf.map(p=>p[0]));
+ const depth=Math.max(...outf.map(p=>p[1]))-Math.min(...outf.map(p=>p[1]));
+ $("trackTiles").innerHTML=[
+  {v:(f/FPS).toFixed(1)+"s",l:"Sequence time"},
+  {v:hsrCount,l:"Players in HSR"},
+  {v:width.toFixed(0)+"m",l:"Team width"},
+  {v:depth.toFixed(0)+"m",l:"Team depth"}
+ ].map(t=>`<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div></div>`).join("");
+ $("frameInfo").className="";
+ $("frameInfo").innerHTML=
+  `<div class="statline"><span>Fastest right now</span><b>${NAMES[maxI]} · ${sps[maxI].toFixed(1)} km/h</b></div>
+   <div class="statline"><span>Ball position</span><b>${bx.toFixed(1)}, ${by.toFixed(1)} m</b></div>
+   <div class="statline"><span>Compactness (W×D)</span><b>${width.toFixed(0)}×${depth.toFixed(0)} m</b></div>
+   <div class="statline"><span>Frame</span><b>#${f} @ ${FPS} fps</b></div>`;
+}
+
+/* ---------------- heatmaps ---------------- */
+let heatSel=-1; // -1 = team
+function drawHeat(){
+ const chips=[["Team",-1],...NAMES.map((n,i)=>[NUMS[i]+" "+n,i])];
+ $("heatChips").innerHTML=chips.map(([l,i])=>`<button class="chip ${heatSel===i?'active':''}" onclick="heatSel=${i};drawHeat()">${l}</button>`).join("");
+ const CX=12,CY=8,grid=Array.from({length:CX*CY},()=>0);
+ const src=heatSel<0?HOME:[HOME[heatSel]];
+ src.forEach(p=>p.forEach(([x,y])=>{const cx=Math.min(CX-1,Math.floor(x/68*CX)),cy=Math.min(CY-1,Math.floor(y/105*CY));grid[cy*CX+cx]++;}));
+ const max=Math.max(...grid,1);
+ let s=pitchLines();
+ for(let cy=0;cy<CY;cy++)for(let cx=0;cx<CX;cx++){const v=grid[cy*CX+cx];if(!v)continue;
+  s+=`<rect x="${cx*68/CX}" y="${cy*105/CY}" width="${68/CX}" height="${105/CY}" fill="rgba(10,114,129,${(0.65*v/max).toFixed(2)})"/>`;}
+ if(heatSel>=0){const a=HOME_ANCH[heatSel];s+=`<circle cx="${a[0]}" cy="${a[1]}" r="1.9" fill="#111"/><text x="${a[0]}" y="${a[1]}" font-size="1.9" fill="#fff" text-anchor="middle" dominant-baseline="central" font-weight="700">${NUMS[heatSel]}</text>`;}
+ $("heatP").innerHTML=s;
+ // stats
+ if(heatSel<0){$("heatTitle").textContent="Team occupancy";
+  const thirds=[0,0,0];HOME.forEach(p=>p.forEach(([x,y])=>{thirds[y>70?0:(y>35?1:2)]++;}));
+  const tot=thirds[0]+thirds[1]+thirds[2];
+  $("heatStats").innerHTML=[["Own third",thirds[0]],["Middle third",thirds[1]],["Final third",thirds[2]]]
+   .map(([l,v])=>`<div class="statline"><span>${l}</span><b>${Math.round(v/tot*100)}%</b></div>`).join("");
+ }else{const p=HOME[heatSel];let d=0,top=0,hsrm=0;
+  for(let f=1;f<FRAMES;f++){const sp=speed(p,f);const step=Math.hypot(p[f][0]-p[f-1][0],p[f][1]-p[f-1][1]);d+=step;top=Math.max(top,sp);if(sp>19.8)hsrm+=step;}
+  $("heatTitle").textContent=NUMS[heatSel]+" "+NAMES[heatSel]+" — sequence physical (CV-derived)";
+  $("heatStats").innerHTML=
+   `<div class="statline"><span>Distance (60s seq)</span><b>${d.toFixed(0)} m</b></div>
+    <div class="statline"><span>High-speed distance</span><b>${hsrm.toFixed(0)} m</b></div>
+    <div class="statline"><span>Top speed</span><b>${top.toFixed(1)} km/h</b></div>
+    <div class="statline"><span>vs Catapult</span><b class="ok" style="color:var(--success)">±3% ✓</b></div>`;}
+}
+
+/* ---------------- pitch control ---------------- */
+function drawControl(f){
+ $("ctrlLbl").textContent=(f/FPS).toFixed(1)+"s";
+ const CX=17,CY=24;let s=pitchLines();let usArea=0,tot=0;
+ for(let cy=0;cy<CY;cy++)for(let cx=0;cx<CX;cx++){
+  const px=(cx+0.5)*68/CX,py=(cy+0.5)*105/CY;
+  let dh=1e9,da=1e9;
+  HOME.forEach(p=>{const[x,y]=p[f];const d=(x-px)**2+(y-py)**2;if(d<dh)dh=d;});
+  AWAY.forEach(p=>{const[x,y]=p[f];const d=(x-px)**2+(y-py)**2;if(d<da)da=d;});
+  const us=dh<=da;tot++;if(us)usArea++;
+  const conf=Math.min(1,Math.abs(Math.sqrt(da)-Math.sqrt(dh))/18);
+  s+=`<rect x="${cx*68/CX}" y="${cy*105/CY}" width="${68/CX}" height="${105/CY}" fill="${us?`rgba(17,17,17,${0.12+0.35*conf})`:`rgba(158,158,160,${0.12+0.35*conf})`}"/>`;}
+ AWAY.forEach(p=>{const[x,y]=p[f];s+=`<circle cx="${x}" cy="${y}" r="1.6" fill="#9e9ea0" stroke="#fff" stroke-width="0.4"/>`;});
+ HOME.forEach((p,i)=>{const[x,y]=p[f];s+=`<circle cx="${x}" cy="${y}" r="1.8" fill="#111" stroke="#fff" stroke-width="0.4"/>`;});
+ const[bx,by]=ball[f];s+=`<circle cx="${bx}" cy="${by}" r="1" fill="#0a7281" stroke="#fff" stroke-width="0.3"/>`;
+ $("ctrlP").innerHTML=s;
+ // final third control
+ let ftUs=0,ftTot=0;
+ for(let cy=0;cy<8;cy++)for(let cx=0;cx<CX;cx++){const px=(cx+0.5)*68/CX,py=(cy+0.5)*105/CY;
+  let dh=1e9,da=1e9;HOME.forEach(p=>{const[x,y]=p[f];const d=(x-px)**2+(y-py)**2;if(d<dh)dh=d;});
+  AWAY.forEach(p=>{const[x,y]=p[f];const d=(x-px)**2+(y-py)**2;if(d<da)da=d;});ftTot++;if(dh<=da)ftUs++;}
+ $("ctrlTiles").innerHTML=[
+  {v:Math.round(usArea/tot*100)+"%",l:"Pitch control · DF FC"},
+  {v:Math.round(100-usArea/tot*100)+"%",l:"Pitch control · Garuda"},
+  {v:Math.round(ftUs/ftTot*100)+"%",l:"Final-third control"},
+  {v:(f/FPS).toFixed(1)+"s",l:"Moment"}
+ ].map(t=>`<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div></div>`).join("");
+}
+
+draw();drawHeat();drawControl(120);
+</script>
+</body>
+</html>

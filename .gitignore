@@ -1,0 +1,17 @@
+# deps / builds
+node_modules/
+.next/
+out/
+dist/
+
+# env & secrets — set in Vercel dashboard, never committed
+.env
+.env.*
+!.env.example
+
+# vercel
+.vercel/
+
+# misc
+*.log
+.DS_Store

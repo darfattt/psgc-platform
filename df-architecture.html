@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DF Football Platform — Architecture</title>
+<style>
+:root{--ink:#111111;--canvas:#fff;--cloud:#f5f5f5;--mute:#707072;--stone:#9e9ea0;--hairline:#cacacb;
+--green:#007d48;--orange:#d97706;--info:#1151ff;--teal:#0a7281}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--canvas);color:var(--ink);padding:24px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;text-transform:uppercase;letter-spacing:-1px;font-size:32px;line-height:1}
+.kicker{font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.sub{font-size:13px;color:var(--mute);margin:10px 0 18px}
+svg{width:100%;height:auto;display:block;border:1px solid #e5e5e5;background:#fff}
+text{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif}
+.box{fill:#fff;stroke:#111;stroke-width:1.6;rx:14}
+.boxsoft{fill:#f5f5f5;stroke:#cacacb;stroke-width:1;stroke-dasharray:5 4}
+.t-src{fill:#007d48;font-weight:700;font-size:15px}
+.t-user{fill:#d97706;font-weight:700;font-size:13px;letter-spacing:.5px}
+.t-h{fill:#111;font-weight:800;font-size:16px}
+.t-b{fill:#39393b;font-size:12px}
+.t-lane{fill:#9e9ea0;font-weight:700;font-size:12px;letter-spacing:2px}
+.t-note{fill:#707072;font-size:11px;font-style:italic}
+.arrow{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#ah)}
+.arrowd{stroke:#707072;stroke-width:1.5;fill:none;stroke-dasharray:6 5;marker-end:url(#ahg)}
+.albl{fill:#707072;font-size:10.5px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">DF Football Platform · Architecture v2 — redrawn from the original mockup</div>
+  <h1>Matchday near-live · Video at D+1</h1>
+  <div class="sub">Solid arrows = matchday near-live path (Data Collector + Catapult only). Dashed = the D+1 sequence, ~24 hours after the match, when the wide-view video runs through computer vision and reconciles with the matchday dataset.</div>
+
+<svg viewBox="0 0 1240 900">
+<defs>
+  <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#111"/></marker>
+  <marker id="ahg" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#707072"/></marker>
+</defs>
+
+<!-- lanes -->
+<rect x="856" y="20" width="368" height="750" class="boxsoft" rx="16"/>
+<text x="880" y="48" class="t-lane">D+1 SEQUENCE · ~24H AFTER MATCH</text>
+<text x="30" y="48" class="t-lane">MATCHDAY · NEAR-LIVE (NOT 100% REAL-TIME)</text>
+
+<!-- layer labels -->
+<text x="30" y="180" class="t-lane" transform="rotate(-90 30 180)">INPUT</text>
+<text x="30" y="470" class="t-lane" transform="rotate(-90 30 470)">PROCESSOR</text>
+<text x="30" y="700" class="t-lane" transform="rotate(-90 30 700)">OUTPUT</text>
+
+<!-- INPUT: Data Collector -->
+<rect x="70" y="80" width="330" height="170" rx="14" class="box"/>
+<text x="90" y="110" class="t-src">Data Collector</text>
+<text x="90" y="130" class="t-b" font-weight="600">UI Tablet Device — analyst on the bench</text>
+<text x="90" y="155" class="t-b">· Player list 1–22 · location zones (18)</text>
+<text x="90" y="173" class="t-b">· Custom actions per match plan</text>
+<text x="90" y="191" class="t-b">· Speech-to-text tagging</text>
+<text x="90" y="215" class="t-note">offline-first queue → sync</text>
+<text x="90" y="240" class="t-user">HUMAN INPUT · NEAR-LIVE</text>
+
+<!-- INPUT: Catapult -->
+<rect x="470" y="80" width="290" height="120" rx="14" class="box"/>
+<text x="490" y="110" class="t-src">Catapult Physical Stats</text>
+<text x="490" y="133" class="t-b">API access · polled during the match</text>
+<text x="490" y="151" class="t-b">distance · sprints · HSR · load</text>
+<text x="490" y="178" class="t-user">AUTOMATED FEED · NEAR-LIVE</text>
+
+<!-- INPUT: Video (D+1 lane) -->
+<rect x="890" y="80" width="300" height="120" rx="14" class="box"/>
+<text x="910" y="110" class="t-src">Matches / Training Video</text>
+<text x="910" y="133" class="t-b">Wide-view fixed camera</text>
+<text x="910" y="151" class="t-b">records full match — no live role</text>
+<text x="910" y="178" class="t-user">RECORDED · ENTERS D+1 QUEUE</text>
+
+<!-- PROCESSOR: DF Data Processor -->
+<rect x="150" y="360" width="480" height="150" rx="14" class="box"/>
+<text x="170" y="392" class="t-h">DF DATA PROCESSOR</text>
+<text x="170" y="414" class="t-b" font-weight="600">near-live merge · Collector events + Catapult physical</text>
+<text x="170" y="437" class="t-b">Map data: player stats · physical stats · zone aggregates</text>
+<text x="170" y="455" class="t-b">Streams to bench surfaces every few seconds</text>
+<text x="170" y="480" class="t-note">provenance-tagged: collector ≠ catapult ≠ cv — never mixed silently</text>
+
+<!-- PROCESSOR: CV sequence (D+1 lane) -->
+<rect x="890" y="330" width="300" height="210" rx="14" class="box"/>
+<text x="910" y="360" class="t-h">COMPUTER VISION</text>
+<text x="910" y="382" class="t-b">1 · Detection — players + ball</text>
+<text x="910" y="400" class="t-b">2 · Tracking — identity across frames</text>
+<text x="910" y="418" class="t-b">3 · Homography — pixels → pitch metres</text>
+<text x="910" y="436" class="t-b">4 · Auto events from tracks</text>
+<text x="910" y="459" class="t-b" font-weight="600">5 · Reconcile ↔ matchday dataset</text>
+<text x="910" y="477" class="t-b">zone corrections · backfilled events</text>
+<text x="910" y="500" class="t-b">6 · Derived: heatmaps · pitch control</text>
+<text x="910" y="524" class="t-user">BATCH GPU · FITS 24H WINDOW</text>
+
+<!-- OUTPUT: Tactical Board -->
+<rect x="70" y="620" width="240" height="140" rx="14" class="box"/>
+<text x="90" y="650" class="t-h" font-size="14">AI TACTICAL BOARD</text>
+<text x="90" y="673" class="t-b">Full-board formation view</text>
+<text x="90" y="691" class="t-b">Tap player/zone → stats + heatmap</text>
+<text x="90" y="709" class="t-b">Smart stats · AI insights</text>
+<text x="90" y="740" class="t-user">COACHES TEAM · MATCHDAY</text>
+
+<!-- OUTPUT: Dashboard -->
+<rect x="350" y="620" width="250" height="140" rx="14" class="box"/>
+<text x="370" y="650" class="t-h" font-size="14">REPORTS DASHBOARD</text>
+<text x="370" y="673" class="t-b">Season · team style · players</text>
+<text x="370" y="691" class="t-b">Match reports · load flags</text>
+<text x="370" y="709" class="t-b">v1 at FT → refreshed at D+1</text>
+<text x="370" y="740" class="t-user">COACHES &amp; MANAGEMENT</text>
+
+<!-- OUTPUT: Data Modelling (D+1 lane) -->
+<rect x="890" y="620" width="300" height="140" rx="14" class="box"/>
+<text x="910" y="650" class="t-h" font-size="14">DATA MODELLING</text>
+<text x="910" y="673" class="t-b">Tracking data · heatmaps · pitch control</text>
+<text x="910" y="691" class="t-b">Physical validation vs Catapult</text>
+<text x="910" y="709" class="t-b">xT / possession value → Player Impact</text>
+<text x="910" y="740" class="t-user">DATA TEAM · D+1</text>
+
+<!-- STORE -->
+<rect x="150" y="810" width="940" height="70" rx="14" fill="#111"/>
+<text x="620" y="840" fill="#fff" font-weight="800" font-size="14" text-anchor="middle">SUPABASE — provenance-tagged grains: match_events · player_physical · tracking_frames</text>
+<text x="620" y="862" fill="#9e9ea0" font-weight="600" font-size="12" text-anchor="middle">→ scout-engine · Football Scout v5 (one engine, one database)</text>
+
+<!-- ARROWS: matchday -->
+<path class="arrow" d="M 260 250 C 260 300, 300 330, 330 360"/>
+<path class="arrow" d="M 600 200 C 570 260, 510 320, 470 360"/>
+<path class="arrow" d="M 250 510 C 220 550, 200 580, 190 620"/>
+<path class="arrow" d="M 420 510 C 440 550, 460 580, 470 620"/>
+<text x="150" y="560" class="albl">formation · smart stats</text>
+<text x="480" y="560" class="albl">live tiles · HT report</text>
+
+<!-- ARROWS: D+1 dashed -->
+<path class="arrowd" d="M 1040 200 L 1040 330"/>
+<text x="1052" y="266" class="albl">D+1 upload</text>
+<path class="arrowd" d="M 630 440 C 760 440, 800 430, 890 420"/>
+<text x="660" y="425" class="albl">matchday events → reconciliation</text>
+<path class="arrowd" d="M 1040 540 L 1040 620"/>
+<text x="1052" y="585" class="albl">tracking + derived</text>
+<path class="arrowd" d="M 890 500 C 740 540, 650 590, 601 640"/>
+<text x="640" y="595" class="albl">D+1 refresh</text>
+
+<!-- into store -->
+<path class="arrow" d="M 190 760 L 190 810"/>
+<path class="arrow" d="M 475 760 L 475 810"/>
+<path class="arrowd" d="M 1040 760 L 1040 810"/>
+</svg>
+
+  <div class="sub" style="margin-top:14px">Redrawn from the original whiteboard mockup: same three layers (Input → Processor → Output) and the same audiences (green = source, orange = who/when) — with the product renamed <b>DF Football Platform</b>, the processor made explicitly near-live, and video moved out of the live path into the D+1 lane.</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEAR — Live Match Data</title>
+<style>
+:root{
+  --ink:#111111; --canvas:#ffffff; --cloud:#f5f5f5;
+  --charcoal:#39393b; --mute:#707072; --stone:#9e9ea0;
+  --hairline:#cacacb; --hairline-soft:#e5e5e5;
+  --sale:#d30005; --success:#007d48; --info:#1151ff; --teal:#0a7281;
+  --pill:9999px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Inter,"Helvetica Now Text","Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--canvas);color:var(--ink);font-size:16px;line-height:1.5}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font:inherit}
+
+/* ---------- chrome ---------- */
+.utility{background:var(--cloud);height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:12px;font-weight:500;color:var(--mute)}
+.utility b{color:var(--ink);font-weight:600}
+.nav{height:60px;display:flex;align-items:center;gap:24px;padding:0 24px;border-bottom:1px solid var(--hairline-soft);position:sticky;top:0;background:var(--canvas);z-index:50}
+.wordmark{font-weight:800;font-size:22px;letter-spacing:-0.5px;text-transform:uppercase}
+.wordmark span{color:var(--mute);font-weight:500;font-size:12px;letter-spacing:1px;margin-left:8px;text-transform:uppercase}
+.phasebar{display:flex;gap:8px;margin-left:8px}
+.phase-chip{padding:8px 18px;border-radius:var(--pill);border:1px solid var(--hairline);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);background:var(--canvas)}
+.phase-chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.phase-chip:disabled{color:var(--stone);cursor:default}
+.scoreclock{margin-left:auto;display:flex;align-items:center;gap:16px}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;min-width:64px;text-align:right}
+.score{background:var(--cloud);border-radius:var(--pill);padding:8px 18px;font-weight:800;font-size:16px;letter-spacing:.5px}
+.btn{height:44px;padding:0 26px;border-radius:var(--pill);background:var(--ink);color:#fff;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:transform .08s}
+.btn:active{transform:scale(.94);opacity:.7}
+.btn.secondary{background:var(--cloud);color:var(--ink)}
+.btn.small{height:36px;padding:0 18px;font-size:13px}
+.btn:disabled{background:var(--cloud);color:var(--stone);cursor:default}
+
+.tabs{display:flex;gap:4px;padding:12px 24px 0;border-bottom:1px solid var(--hairline-soft);background:var(--canvas)}
+.tab{padding:10px 18px;font-size:14px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;text-transform:uppercase;letter-spacing:.4px}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink)}
+.tab:disabled{color:var(--hairline);cursor:default}
+
+.view{display:none;padding:24px;max-width:1440px;margin:0 auto}
+.view.active{display:block}
+
+.display{font-weight:800;text-transform:uppercase;line-height:.95;letter-spacing:-1px}
+h1.display{font-size:56px}
+h2.section-h{font-size:22px;font-weight:700;text-transform:uppercase;letter-spacing:-.3px;margin-bottom:16px}
+.kicker{font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+
+.card{background:var(--canvas);border:1px solid var(--hairline-soft);padding:20px}
+.card.flat{border:none;background:var(--cloud)}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--pill);border:1px solid var(--hairline);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--ink);background:var(--canvas)}
+.badge.live{border-color:var(--sale);color:var(--sale)}
+.badge.sim{border-color:var(--info);color:var(--info)}
+.badge.ok{border-color:var(--success);color:var(--success)}
+.dot-live{width:8px;height:8px;border-radius:50%;background:var(--sale);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* ---------- pre-match ---------- */
+.pre-grid{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:24px;margin-top:24px}
+.squad-list{display:flex;flex-direction:column;gap:0}
+.squad-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--hairline-soft);font-size:14px}
+.squad-row .num{width:34px;height:34px;border-radius:8px;background:var(--cloud);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.squad-row .pos{margin-left:auto;color:var(--mute);font-size:12px;font-weight:600}
+.squad-row.starter .num{background:var(--ink);color:#fff}
+.action-config{display:flex;flex-wrap:wrap;gap:8px}
+.formation-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+
+/* ---------- pitch ---------- */
+.pitch-wrap{position:relative;background:var(--cloud);border:1px solid var(--hairline);overflow:hidden;max-width:400px;margin:0 auto}
+.pitch-svg{display:block;width:100%;height:auto}
+.zone{fill:transparent;stroke:var(--hairline);stroke-width:.6;cursor:pointer}
+.zone.sel{stroke:var(--ink);stroke-width:2.5;fill:rgba(17,17,17,.06)}
+.zone-label{font-size:3px;fill:var(--stone);font-weight:600;pointer-events:none}
+.pline{stroke:#b9b9bb;stroke-width:1.2;fill:none}
+.pdot{cursor:pointer}
+.pdot circle{fill:var(--ink)}
+.pdot.opp circle{fill:var(--stone)}
+.pdot text{fill:#fff;font-size:2.6px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pdot .pname{fill:var(--charcoal);font-size:2.3px;font-weight:600;text-anchor:middle}
+
+/* ---------- collector ---------- */
+.collector-grid{display:grid;grid-template-columns:290px 1fr 250px;gap:20px;align-items:start}
+.player-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pbtn{aspect-ratio:1;border:1px solid var(--hairline);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:var(--canvas)}
+.pbtn small{font-size:9px;font-weight:600;color:var(--mute);text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.pbtn.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pbtn.sel small{color:var(--stone)}
+.pbtn.bench{opacity:.45}
+.abtn{height:52px;border:1px solid var(--hairline);border-radius:var(--pill);font-weight:600;font-size:14px;background:var(--canvas);width:100%}
+.abtn.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.action-col{display:flex;flex-direction:column;gap:8px}
+.commit-bar{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 18px;background:var(--cloud)}
+.commit-bar .slot{font-weight:700;font-size:14px}
+.commit-bar .slot.empty{color:var(--stone);font-weight:500}
+.feed{max-height:300px;overflow-y:auto;display:flex;flex-direction:column-reverse}
+.feed-row{display:flex;gap:10px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--hairline-soft);font-size:13px}
+.feed-row .t{font-variant-numeric:tabular-nums;font-weight:700;width:34px;color:var(--mute)}
+.feed-row .who{font-weight:600}
+.feed-row .opp{color:var(--stone);font-weight:600}
+.feed-row .src{margin-left:auto;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--stone)}
+.feed-row .undo{font-size:11px;color:var(--mute);text-decoration:underline}
+.speech-bar{display:flex;gap:10px;margin-top:14px}
+.speech-bar input{flex:1;height:44px;border:none;background:var(--cloud);border-radius:24px;padding:0 18px;font-size:14px;outline:none}
+.speech-bar input:focus{background:var(--canvas);box-shadow:0 0 0 2px var(--ink),0 0 0 8px var(--cloud)}
+.micbtn{width:44px;height:44px;border-radius:50%;background:var(--cloud);display:flex;align-items:center;justify-content:center;font-size:18px}
+.micbtn.rec{background:var(--sale);color:#fff}
+
+/* ---------- board ---------- */
+.board-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+.stat-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.tile{background:var(--cloud);padding:16px 18px}
+.tile .v{font-size:30px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.tile .l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--mute)}
+.tile .sub{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tile .sub .up{color:var(--success);font-weight:600}
+.tile .sub .down{color:var(--sale);font-weight:600}
+.insight{border-left:3px solid var(--ink);padding:12px 16px;background:var(--cloud);margin-bottom:10px;font-size:14px}
+.insight .tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--teal);display:block;margin-bottom:2px}
+.insight.warn .tag{color:var(--sale)}
+.insight.good .tag{color:var(--success)}
+.vs-row{margin-bottom:14px}
+.vs-row .lbl{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:4px}
+.vs-row .lbl .m{color:var(--mute);text-transform:uppercase;letter-spacing:.6px;font-size:11px}
+.vs-track{display:flex;height:10px;gap:2px;background:var(--canvas)}
+.vs-track .us{background:var(--ink);border-radius:4px 0 0 4px}
+.vs-track .them{background:var(--stone);border-radius:0 4px 4px 0}
+
+/* ---------- dashboard ---------- */
+.dash-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px}
+table.ptable{width:100%;border-collapse:collapse;font-size:13px}
+table.ptable th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);font-weight:600;text-align:right;padding:8px 10px;border-bottom:1px solid var(--hairline)}
+table.ptable th:first-child{text-align:left}
+table.ptable td{padding:9px 10px;border-bottom:1px solid var(--hairline-soft);text-align:right;font-variant-numeric:tabular-nums}
+table.ptable td:first-child{text-align:left;font-weight:600}
+table.ptable td .mini{color:var(--mute);font-weight:400;font-size:11px}
+.loadbar{display:inline-block;width:54px;height:6px;background:var(--hairline-soft);border-radius:3px;vertical-align:middle;overflow:hidden}
+.loadbar i{display:block;height:100%;background:var(--success);border-radius:3px}
+.loadbar.hot i{background:var(--sale)}
+.provenance{display:flex;gap:8px;margin:6px 0 16px;flex-wrap:wrap}
+
+/* ---------- post ---------- */
+.post-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+.pipe-step{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--hairline-soft);font-size:14px}
+.pipe-step .st{margin-left:auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.pipe-step .st.done{color:var(--success)}
+.pipe-step .st.run{color:var(--info)}
+.pipe-step .st.wait{color:var(--stone)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--hairline);border-top-color:var(--info);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* toast */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:12px 24px;border-radius:var(--pill);font-size:14px;font-weight:600;transition:transform .25s;z-index:99;max-width:90vw}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+.hint{font-size:12px;color:var(--mute);margin-top:8px}
+.mode-note{background:var(--cloud);padding:10px 16px;font-size:13px;color:var(--charcoal);margin-bottom:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+@media(max-width:1024px){
+  .collector-grid{grid-template-columns:1fr}
+  .board-grid,.pre-grid,.post-grid{grid-template-columns:1fr}
+  .dash-tiles{grid-template-columns:repeat(2,1fr)}
+  h1.display{font-size:36px}
+}
+</style>
+</head>
+<body>
+
+<div class="utility">
+  <div>NEAR · LIVE MATCH DATA — PROTOTYPE v0.1</div>
+  <div>NEAR FC vs GARUDA UNITED · <b>BRI LIGA 1</b> · MD 4</div>
+</div>
+
+<div class="nav">
+  <div class="wordmark">NEAR<span>Live Data Processor</span></div>
+  <div class="phasebar">
+    <button class="phase-chip active" data-phase="pre" onclick="setPhase('pre')">Pre-Match</button>
+    <button class="phase-chip" data-phase="live" onclick="setPhase('live')">Live</button>
+    <button class="phase-chip" data-phase="post" onclick="setPhase('post')">Post-Match</button>
+  </div>
+  <div class="scoreclock">
+    <span class="badge" id="liveBadge" style="display:none"><span class="dot-live"></span> LIVE</span>
+    <span class="score" id="scoreEl">0 — 0</span>
+    <span class="clock" id="clockEl">00:00</span>
+    <button class="btn small" id="kickoffBtn" onclick="toggleMatch()">Kick Off</button>
+  </div>
+</div>
+
+<div class="tabs" id="tabbar">
+  <button class="tab active" data-view="setup" onclick="setView('setup')">Setup</button>
+  <button class="tab" data-view="collector" onclick="setView('collector')">Data Collector</button>
+  <button class="tab" data-view="board" onclick="setView('board')">Tactical Board</button>
+  <button class="tab" data-view="dash" onclick="setView('dash')">Reports Dashboard</button>
+  <button class="tab" data-view="post" onclick="setView('post')">Post-Match</button>
+</div>
+
+<!-- ================= SETUP (PRE) ================= -->
+<div class="view active" id="view-setup">
+  <div class="kicker">Pre-Match · Matchday Config</div>
+  <h1 class="display">Set the plan.<br>Then just tag.</h1>
+  <div class="mode-note">Pre-match you load the squad, set the formation, and define this match's custom action set — so live tagging is three taps: <b>player → zone → action</b>. Everything below is editable demo data.</div>
+  <div class="pre-grid">
+    <div class="card">
+      <h2 class="section-h">Starting XI</h2>
+      <div class="squad-list" id="squadList"></div>
+      <p class="hint">Black number = starter. Tap a row to swap starter/bench.</p>
+    </div>
+    <div class="card">
+      <h2 class="section-h">Formation</h2>
+      <div class="formation-row" id="formationRow"></div>
+      <div class="pitch-wrap"><svg class="pitch-svg" id="preP" viewBox="0 0 68 105"></svg></div>
+    </div>
+    <div class="card">
+      <h2 class="section-h">Custom Action Set</h2>
+      <p class="hint" style="margin:0 0 12px">The Collector's buttons for this match. Tap to include/exclude.</p>
+      <div class="action-config" id="actionConfig"></div>
+      <div style="margin-top:24px">
+        <h2 class="section-h">Feeds</h2>
+        <div class="squad-row"><span>Catapult Physical Stats</span><span class="badge sim" style="margin-left:auto">Simulated API</span></div>
+        <div class="squad-row"><span>Wide-view camera</span><span class="badge" style="margin-left:auto">Records → CV post-match</span></div>
+        <div class="squad-row"><span>Speech-to-text</span><span class="badge ok" style="margin-left:auto">Enabled</span></div>
+      </div>
+      <button class="btn" style="margin-top:24px;width:100%" onclick="setPhase('live');setView('collector');toast('Matchday config locked. Ready to tag.')">Lock Config → Go Live</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= COLLECTOR (LIVE) ================= -->
+<div class="view" id="view-collector">
+  <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap">
+    <div>
+      <div class="kicker">Live · UI Tablet Device</div>
+      <h2 class="section-h" style="font-size:28px">Data Collector</h2>
+    </div>
+    <span class="badge sim">Opponent + auto events simulated</span>
+  </div>
+  <div class="collector-grid">
+    <div class="card">
+      <div class="kicker">1 · Player</div>
+      <div class="player-grid" id="playerGrid"></div>
+    </div>
+    <div class="card">
+      <div class="kicker">2 · Location Zone (attacking ↑)</div>
+      <div class="pitch-wrap"><svg class="pitch-svg" id="zoneP" viewBox="0 0 68 105"></svg></div>
+    </div>
+    <div class="card">
+      <div class="kicker">3 · Action</div>
+      <div class="action-col" id="actionCol"></div>
+    </div>
+  </div>
+  <div class="commit-bar">
+    <span class="kicker" style="margin:0">Event</span>
+    <span class="slot empty" id="slotP">player</span><span>·</span>
+    <span class="slot empty" id="slotZ">zone</span><span>·</span>
+    <span class="slot empty" id="slotA">action</span>
+    <span style="margin-left:auto;display:flex;gap:8px">
+      <button class="btn small secondary" onclick="clearDraft()">Clear</button>
+      <button class="btn small" id="commitBtn" onclick="commitDraft()" disabled>Commit</button>
+    </span>
+  </div>
+  <div class="speech-bar">
+    <button class="micbtn" id="micBtn" onclick="simSpeech()" title="Simulate speech-to-text">🎙</button>
+    <input id="speechInput" placeholder='Speech-to-text — try "9 shot 14" or "egy cross 16", Enter to commit' onkeydown="if(event.key==='Enter')parseSpeech(this.value)">
+  </div>
+  <div class="card" style="margin-top:20px">
+    <div style="display:flex;align-items:center;gap:12px"><h2 class="section-h" style="margin-bottom:8px">Event Feed</h2><span class="hint" id="feedCount"></span></div>
+    <div class="feed" id="feedEl"></div>
+  </div>
+</div>
+
+<!-- ================= BOARD (LIVE) ================= -->
+<div class="view" id="view-board">
+  <div class="kicker">Live · Coaches Team</div>
+  <h2 class="section-h" style="font-size:28px">AI Tactical Board</h2>
+  <div class="board-grid">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span class="kicker" style="margin:0">Formation View · <span id="boardFormation">4-3-3</span></span>
+        <label style="font-size:12px;font-weight:600;color:var(--mute);display:flex;gap:6px;align-items:center">
+          <input type="checkbox" id="heatToggle" onchange="renderBoardPitch()"> zone heat
+        </label>
+      </div>
+      <div class="pitch-wrap"><svg class="pitch-svg" id="boardP" viewBox="0 0 68 105"></svg></div>
+      <p class="hint">Dot size grows with a player's tagged involvements. Tap a dot for smart stats.</p>
+      <div class="card flat" id="playerPop" style="display:none;margin-top:12px"></div>
+    </div>
+    <div>
+      <div class="stat-tiles" id="boardTiles"></div>
+      <div class="card" style="margin-bottom:20px">
+        <h2 class="section-h">Insight</h2>
+        <div id="insightList"><div class="hint">Insights appear as events accumulate…</div></div>
+      </div>
+      <div class="card">
+        <h2 class="section-h">Us vs Them</h2>
+        <div id="vsList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div class="view" id="view-dash">
+  <div class="kicker">Coaches & Management</div>
+  <h2 class="section-h" style="font-size:28px">Team & Player Reports</h2>
+  <div class="provenance">
+    <span class="badge">Events · NEAR tablet</span>
+    <span class="badge sim">Physical · Catapult (simulated)</span>
+    <span class="badge">Tracking · CV pending post-match</span>
+  </div>
+  <div class="dash-tiles" id="dashTiles"></div>
+  <div class="card">
+    <h2 class="section-h">Player Report</h2>
+    <div style="overflow-x:auto">
+    <table class="ptable" id="ptable">
+      <thead><tr><th>Player</th><th>Actions</th><th>Shots</th><th>xG</th><th>Recoveries</th><th>Losses</th><th>Dist km</th><th>Sprints</th><th>Top km/h</th><th>Load</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <p class="hint">Load = simulated Catapult intensity vs. player baseline. Red = manage minutes.</p>
+  </div>
+</div>
+
+<!-- ================= POST ================= -->
+<div class="view" id="view-post">
+  <div class="kicker">Post-Match · Data Team</div>
+  <h1 class="display">Reconcile.<br>Report. Model.</h1>
+  <div class="mode-note">Full-time: the wide-view recording runs through the CV pipeline, tablet events get position-corrected and backfilled, Catapult does a full session sync — then clean, provenance-tagged data lands in the Scout v5 database.</div>
+  <div class="post-grid">
+    <div class="card">
+      <h2 class="section-h">Processing Pipeline</h2>
+      <div id="pipeList"></div>
+      <button class="btn" style="margin-top:20px" id="cvBtn" onclick="runCV()">Run CV + Reconciliation</button>
+    </div>
+    <div class="card">
+      <h2 class="section-h">Full-Time Summary</h2>
+      <div id="ftSummary" class="hint">Available at full time — finish the match first (Live → Kick Off, or hit “Simulate to FT”).</div>
+      <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+        <button class="btn secondary small" onclick="simToFT()">Simulate to FT</button>
+        <button class="btn small" onclick="toast('Branded report export — wired to the v5 export pipeline (Phase 2.3)')">Export Match Report</button>
+        <button class="btn small secondary" onclick="toast('Would upsert match_events / player_physical grains to Supabase')">Push to scout-engine</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= DATA ================= */
+const SQUAD=[
+ {n:1,name:"Rendy",pos:"GK",starter:true},{n:2,name:"Asnawi",pos:"RB",starter:true},
+ {n:5,name:"Rizky",pos:"CB",starter:true},{n:4,name:"Fachri",pos:"CB",starter:true},
+ {n:3,name:"Pratama",pos:"LB",starter:true},{n:6,name:"Marc",pos:"DM",starter:true},
+ {n:8,name:"Ricky",pos:"CM",starter:true},{n:10,name:"Ezra",pos:"AM",starter:true},
+ {n:7,name:"Saddil",pos:"RW",starter:true},{n:9,name:"Dimas",pos:"ST",starter:true},
+ {n:11,name:"Egy",pos:"LW",starter:true},
+ {n:12,name:"Adi",pos:"GK",starter:false},{n:14,name:"Beckham",pos:"CM",starter:false},
+ {n:16,name:"Hokky",pos:"ST",starter:false},{n:17,name:"Witan",pos:"RW",starter:false},
+ {n:19,name:"Rachmat",pos:"CB",starter:false},{n:20,name:"Arkhan",pos:"DM",starter:false},
+ {n:22,name:"Ronaldo K.",pos:"LB",starter:false}
+];
+const FORMATIONS={
+ "4-3-3":{GK:[34,99],RB:[58,80],CB:[[44,84],[24,84]],LB:[10,80],DM:[34,66],CM:[[48,58],[20,58]],AM:[],RW:[56,32],ST:[34,24],LW:[12,32]},
+};
+// simple slot map per formation: list of [x,y] for the XI in squad order (GK,RB,CB,CB,LB,DM,CM,AM,RW,ST,LW)
+const FORM_COORDS={
+ "4-3-3":[[34,99],[58,81],[44,85],[24,85],[10,81],[34,66],[48,56],[20,56],[56,30],[34,22],[12,30]],
+ "4-2-3-1":[[34,99],[58,81],[44,85],[24,85],[10,81],[42,66],[26,66],[34,44],[56,38],[34,20],[12,38]],
+ "3-5-2":[[34,99],[52,84],[34,86],[16,84],[62,58],[44,60],[24,60],[6,58],[34,42],[42,22],[26,22]]
+};
+let formation="4-3-3";
+const DEFAULT_ACTIONS=["Shot","Key Pass","Cross","Dribble","Tackle","Interception","Recovery","Press","Loss","Foul","Clearance","Save"];
+const EXTRA_ACTIONS=["Long Ball Trap","Press Trigger","2nd Ball Win","Switch Play"];
+let actionSet=[...DEFAULT_ACTIONS];
+const OPP="Garuda Utd";
+const OPP_PLAYERS=[70,77,80,88,90,99];
+
+/* zones: 18, 3 cols x 6 rows, numbered from own goal, left-to-right (vertical pitch, attacking up).
+   row 0 = bottom (own third). zone id = row*3 + col +1, so zone 14 = row4 center. */
+function zoneRect(z){const i=z-1,row=Math.floor(i/3),col=i%3;
+ return {x:col*(68/3),y:105-(row+1)*(105/6),w:68/3,h:105/6};}
+function zoneCol(z){return (z-1)%3;} // 0=left,1=center,2=right (attacking up)
+function zoneRow(z){return Math.floor((z-1)/3);} // 0 own..5 final
+
+/* ================= STATE ================= */
+const S={
+ phase:"pre", view:"setup",
+ running:false, sec:0, half:1, ended:false,
+ score:[0,0],
+ events:[],           // {t,min,team:'us'|'them',player,action,zone,xg,src}
+ draft:{p:null,z:null,a:null},
+ possTicks:{us:52,them:48},
+ phys:{},             // per player number
+ cvDone:false, cvRunning:false
+};
+SQUAD.forEach(p=>{S.phys[p.n]={dist:0,sprints:0,top:(28+Math.random()*6),load:35+Math.random()*20};});
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const XI=()=>SQUAD.filter(p=>p.starter);
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200);}
+function mmss(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function matchMin(){return Math.floor(S.sec/60);}
+function playerByToken(tok){tok=tok.toLowerCase();
+ return SQUAD.find(p=>String(p.n)===tok)||SQUAD.find(p=>p.name.toLowerCase().startsWith(tok));}
+
+/* ================= PHASES & VIEWS ================= */
+const PHASE_TABS={pre:["setup","board"],live:["collector","board","dash"],post:["post","dash","board"]};
+function setPhase(ph){S.phase=ph;
+ document.querySelectorAll(".phase-chip").forEach(c=>c.classList.toggle("active",c.dataset.phase===ph));
+ document.querySelectorAll(".tab").forEach(t=>{const ok=PHASE_TABS[ph].includes(t.dataset.view);t.disabled=!ok;t.style.display=ok?"":"none";});
+ setView(PHASE_TABS[ph][0]);
+ if(ph==='post'&&!S.ended&&S.sec>0){/* allow */}
+ renderAll();}
+function setView(v){S.view=v;
+ document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v));
+ document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id==="view-"+v));
+ renderAll();}
+
+/* ================= MATCH SIM ================= */
+let timer=null;
+function toggleMatch(){
+ if(S.ended){toast("Match finished — see Post-Match");return;}
+ if(S.phase==="pre"){setPhase("live");setView("collector");}
+ S.running=!S.running;
+ $("kickoffBtn").textContent=S.running?"Pause":(S.sec===0?"Kick Off":"Resume");
+ $("liveBadge").style.display=S.running?"":"none";
+ if(S.running&&!timer){timer=setInterval(tick,1000);}
+ if(!S.running&&timer){clearInterval(timer);timer=null;}
+}
+function tick(){
+ S.sec+=30; // 1 real second = 30 match seconds → 90' in 3 min
+ if(S.sec>=45*60&&S.half===1){S.half=2;toast("HALF TIME — half-time report ready on the Dashboard");}
+ if(S.sec>=90*60){fullTime();return;}
+ // possession drift
+ const d=(Math.random()-0.48)*1.2;S.possTicks.us=Math.min(70,Math.max(30,S.possTicks.us+d));S.possTicks.them=100-S.possTicks.us;
+ // physical sim for XI
+ XI().forEach(p=>{const ph=S.phys[p.n];
+   ph.dist+=(0.05+Math.random()*0.06)*(p.pos==="GK"?0.35:1);
+   if(Math.random()<0.06&&p.pos!=="GK"){ph.sprints++;ph.top=Math.max(ph.top,28+Math.random()*7);}
+   ph.load=Math.min(100,ph.load+Math.random()*0.5*(p.pos==="GK"?0.3:1));});
+ // auto events
+ if(Math.random()<0.38)autoEvent();
+ renderClock();renderAll(true);
+}
+function autoEvent(){
+ const them=Math.random()<0.52;
+ if(them){
+  const acts=["Entry Left","Entry Right","Entry Center","Shot","Cross","Foul","Loss"];
+  const a=acts[Math.floor(Math.random()*acts.length)];
+  const zoneByAct={"Entry Left":13,"Entry Right":15,"Entry Center":14};
+  // opponent attacks toward our goal: use mirrored zones (rows 0-2 are our defensive third)
+  let z=zoneByAct[a]??(1+Math.floor(Math.random()*18));
+  if(a.startsWith("Entry")){z=[4,5,6][["Entry Left","Entry Center","Entry Right"].indexOf(a)]; }
+  const ev={t:S.sec,min:matchMin(),team:"them",player:OPP_PLAYERS[Math.floor(Math.random()*OPP_PLAYERS.length)],action:a,zone:z,src:"auto"};
+  if(a==="Shot"){ev.xg=+(0.03+Math.random()*0.4).toFixed(2);if(Math.random()<ev.xg*0.8){S.score[1]++;ev.action="GOAL";toast("⚠ Goal "+OPP);}}
+  S.events.push(ev);
+ }else{
+  const p=XI()[1+Math.floor(Math.random()*(XI().length-1))];
+  const acts=["Recovery","Press","Key Pass","Cross","Dribble","Loss","Shot","Interception"];
+  const a=acts[Math.floor(Math.random()*acts.length)];
+  const zBias={Recovery:[4,9],Press:[7,12],"Key Pass":[10,15],Cross:[13,18],Dribble:[7,15],Loss:[7,15],Shot:[13,18],Interception:[4,9]}[a]||[1,18];
+  const z=zBias[0]+Math.floor(Math.random()*(zBias[1]-zBias[0]+1));
+  const ev={t:S.sec,min:matchMin(),team:"us",player:p.n,action:a,zone:z,src:"auto"};
+  if(a==="Shot"){ev.xg=+(0.03+Math.random()*0.45).toFixed(2);if(Math.random()<ev.xg*0.9){S.score[0]++;ev.action="GOAL";toast("GOAL! "+p.name+" ⚽");}}
+  S.events.push(ev);
+ }
+}
+function fullTime(){S.running=false;S.ended=true;clearInterval(timer);timer=null;
+ $("kickoffBtn").textContent="Full Time";$("kickoffBtn").disabled=true;$("liveBadge").style.display="none";
+ toast("FULL TIME — head to Post-Match");renderClock();renderAll();}
+function simToFT(){if(S.ended){renderAll();return;}
+ if(!timer){S.running=true;}
+ while(S.sec<90*60){S.sec+=30;
+  if(S.sec>=45*60&&S.half===1)S.half=2;
+  const d=(Math.random()-0.48)*1.2;S.possTicks.us=Math.min(70,Math.max(30,S.possTicks.us+d));S.possTicks.them=100-S.possTicks.us;
+  XI().forEach(p=>{const ph=S.phys[p.n];ph.dist+=(0.05+Math.random()*0.06)*(p.pos==="GK"?0.35:1);if(Math.random()<0.06&&p.pos!=="GK")ph.sprints++;ph.load=Math.min(100,ph.load+Math.random()*0.5);});
+  if(Math.random()<0.38)autoEvent();}
+ fullTime();}
+function renderClock(){$("clockEl").textContent=mmss(Math.min(S.sec,90*60));$("scoreEl").textContent=S.score[0]+" — "+S.score[1];}
+
+/* ================= PITCH DRAWING ================= */
+function pitchBase(withZones,zoneClickable){
+ let s=`<rect x="0" y="0" width="68" height="105" fill="#f5f5f5"/>
+ <rect x="0.6" y="0.6" width="66.8" height="103.8" class="pline"/>
+ <line x1="0.6" y1="52.5" x2="67.4" y2="52.5" class="pline"/>
+ <circle cx="34" cy="52.5" r="9.15" class="pline"/>
+ <rect x="13.84" y="0.6" width="40.32" height="16.5" class="pline"/>
+ <rect x="13.84" y="88" width="40.32" height="16.5" class="pline"/>
+ <rect x="24.84" y="0.6" width="18.32" height="5.5" class="pline"/>
+ <rect x="24.84" y="98.9" width="18.32" height="5.5" class="pline"/>`;
+ if(withZones){for(let z=1;z<=18;z++){const r=zoneRect(z);
+   s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" class="zone ${S.draft.z===z&&zoneClickable?'sel':''}" ${zoneClickable?`onclick="pickZone(${z})"`:''}/>`;
+   s+=`<text x="${r.x+1.6}" y="${r.y+4}" class="zone-label">${z}</text>`;}}
+ return s;}
+function heatOverlay(){
+ const counts={};S.events.filter(e=>e.team==="us").forEach(e=>counts[e.zone]=(counts[e.zone]||0)+1);
+ const max=Math.max(1,...Object.values(counts));let s="";
+ for(let z=1;z<=18;z++){const c=counts[z]||0;if(!c)continue;const r=zoneRect(z);
+  s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="rgba(10,114,129,${(0.12+0.5*c/max).toFixed(2)})" pointer-events="none"/>`;}
+ return s;}
+function playerDots(clickable){
+ const coords=FORM_COORDS[formation];let s="";
+ const inv={};S.events.filter(e=>e.team==="us").forEach(e=>inv[e.player]=(inv[e.player]||0)+1);
+ XI().forEach((p,i)=>{const[x,y]=coords[i]||[34,52];
+  const r=2.6+Math.min(2.2,(inv[p.n]||0)*0.12);
+  s+=`<g class="pdot" ${clickable?`onclick="showPlayer(${p.n})"`:''}>
+   <circle cx="${x}" cy="${y}" r="${r}" stroke="#f5f5f5" stroke-width="0.8"/>
+   <text x="${x}" y="${y}">${p.n}</text>
+   <text x="${x}" y="${y+r+3.4}" class="pname">${p.name}</text></g>`;});
+ return s;}
+
+/* ================= PRE-MATCH ================= */
+function renderSetup(){
+ $("squadList").innerHTML=SQUAD.map((p,i)=>`<div class="squad-row ${p.starter?'starter':''}" onclick="toggleStarter(${i})">
+   <span class="num">${p.n}</span><span>${p.name}</span><span class="pos">${p.pos}</span></div>`).join("");
+ $("formationRow").innerHTML=Object.keys(FORM_COORDS).map(f=>`<button class="phase-chip ${f===formation?'active':''}" onclick="formation='${f}';renderAll()">${f}</button>`).join("");
+ $("preP").innerHTML=pitchBase(false,false)+playerDots(false);
+ const all=[...DEFAULT_ACTIONS,...EXTRA_ACTIONS];
+ $("actionConfig").innerHTML=all.map(a=>`<button class="phase-chip ${actionSet.includes(a)?'active':''}" style="font-size:12px;padding:6px 14px" onclick="toggleAction('${a}')">${a}</button>`).join("");
+}
+function toggleStarter(i){const p=SQUAD[i];
+ if(p.starter&&XI().length<=11){} // allow swap freely
+ p.starter=!p.starter;
+ if(XI().length>11){p.starter=false;toast("XI is full — bench someone first");}
+ renderAll();}
+function toggleAction(a){actionSet.includes(a)?actionSet=actionSet.filter(x=>x!==a):actionSet.push(a);renderAll();}
+
+/* ================= COLLECTOR ================= */
+function renderCollector(){
+ $("playerGrid").innerHTML=SQUAD.map(p=>`<button class="pbtn ${S.draft.p===p.n?'sel':''} ${p.starter?'':'bench'}" onclick="pickPlayer(${p.n})">${p.n}<small>${p.name}</small></button>`).join("");
+ $("zoneP").innerHTML=pitchBase(true,true);
+ $("actionCol").innerHTML=actionSet.map(a=>`<button class="abtn ${S.draft.a===a?'sel':''}" onclick="pickAction('${a}')">${a}</button>`).join("");
+ $("slotP").textContent=S.draft.p?("#"+S.draft.p+" "+(SQUAD.find(x=>x.n===S.draft.p)||{}).name):"player";
+ $("slotP").className="slot"+(S.draft.p?"":" empty");
+ $("slotZ").textContent=S.draft.z?("zone "+S.draft.z):"zone";
+ $("slotZ").className="slot"+(S.draft.z?"":" empty");
+ $("slotA").textContent=S.draft.a||"action";
+ $("slotA").className="slot"+(S.draft.a?"":" empty");
+ $("commitBtn").disabled=!(S.draft.p&&S.draft.a);
+ renderFeed();
+}
+function pickPlayer(n){S.draft.p=(S.draft.p===n?null:n);renderCollector();}
+function pickZone(z){S.draft.z=(S.draft.z===z?null:z);renderCollector();}
+function pickAction(a){S.draft.a=(S.draft.a===a?null:a);
+ if(S.draft.p&&S.draft.a)commitDraft();else renderCollector();}
+function clearDraft(){S.draft={p:null,z:null,a:null};renderCollector();}
+function commitDraft(){
+ if(!(S.draft.p&&S.draft.a)){toast("Pick a player and an action");return;}
+ const ev={t:S.sec,min:matchMin(),team:"us",player:S.draft.p,action:S.draft.a,zone:S.draft.z||0,src:"tablet"};
+ if(ev.action==="Shot")ev.xg=+(0.03+Math.random()*0.45).toFixed(2);
+ S.events.push(ev);
+ toast(`✓ ${ev.min}' — #${ev.player} ${ev.action}${ev.zone?" · z"+ev.zone:""}`);
+ S.draft={p:null,z:null,a:null};renderAll();}
+function undoEv(idx){S.events.splice(idx,1);renderAll();toast("Event removed");}
+function renderFeed(){
+ const rows=S.events.map((e,i)=>{
+  const who=e.team==="us"?`<span class="who">#${e.player} ${(SQUAD.find(x=>x.n===e.player)||{}).name||""}</span>`:`<span class="opp">${OPP} #${e.player}</span>`;
+  return `<div class="feed-row"><span class="t">${e.min}'</span>${who}<span>${e.action}${e.zone?" · z"+e.zone:""}${e.xg?` · xG ${e.xg}`:""}</span><span class="src">${e.src}</span>${e.src==="tablet"?`<button class="undo" onclick="undoEv(${i})">undo</button>`:""}</div>`;});
+ $("feedEl").innerHTML=rows.join("")||'<div class="hint">No events yet — kick off, then tag.</div>';
+ $("feedCount").textContent=S.events.length?S.events.length+" events ("+S.events.filter(e=>e.src==="tablet").length+" tablet)":"";
+}
+/* speech */
+const SAMPLES=['9 shot 14','egy cross 16','6 recovery 8','saddil dribble 15','2 tackle 6','10 key pass 14'];
+let sampleIdx=0;
+function simSpeech(){const b=$("micBtn");b.classList.add("rec");
+ const phrase=SAMPLES[sampleIdx++%SAMPLES.length];
+ $("speechInput").value="";let i=0;
+ const iv=setInterval(()=>{$("speechInput").value=phrase.slice(0,++i);
+  if(i>=phrase.length){clearInterval(iv);b.classList.remove("rec");parseSpeech(phrase);}},40);}
+function parseSpeech(txt){
+ if(!txt.trim())return;
+ const toks=txt.trim().toLowerCase().split(/\s+/);
+ const p=playerByToken(toks[0]);
+ let zone=null;const last=toks[toks.length-1];
+ if(/^\d+$/.test(last)&&+last>=1&&+last<=18&&toks.length>2){zone=+last;toks.pop();}
+ const actTxt=toks.slice(1).join(" ");
+ const a=actionSet.find(x=>x.toLowerCase()===actTxt)||actionSet.find(x=>x.toLowerCase().startsWith(actTxt.slice(0,4)));
+ if(!p||!a){toast('Could not parse — format: "<player> <action> <zone>"');return;}
+ S.draft={p:p.n,z:zone,a:null};
+ const ev={t:S.sec,min:matchMin(),team:"us",player:p.n,action:a,zone:zone||0,src:"speech"};
+ if(a==="Shot")ev.xg=+(0.03+Math.random()*0.45).toFixed(2);
+ S.events.push(ev);S.draft={p:null,z:null,a:null};
+ $("speechInput").value="";
+ toast(`🎙 ${ev.min}' — #${ev.player} ${a}${zone?" · z"+zone:""}`);renderAll();}
+
+/* ================= AGGREGATES ================= */
+function agg(){
+ const us=S.events.filter(e=>e.team==="us"),them=S.events.filter(e=>e.team==="them");
+ const shotsUs=us.filter(e=>e.action==="Shot"||e.action==="GOAL");
+ const shotsTh=them.filter(e=>e.action==="Shot"||e.action==="GOAL");
+ const xgUs=shotsUs.reduce((s,e)=>s+(e.xg||0),0),xgTh=shotsTh.reduce((s,e)=>s+(e.xg||0.15),0);
+ const rec=us.filter(e=>e.action==="Recovery"||e.action==="Interception").length;
+ const press=us.filter(e=>e.action==="Press").length;
+ const losses=us.filter(e=>e.action==="Loss").length;
+ const entries=them.filter(e=>["Entry Left","Entry Center","Entry Right"].includes(e.action));
+ const entL=them.filter(e=>e.action==="Entry Left").length,entC=them.filter(e=>e.action==="Entry Center").length,entR=them.filter(e=>e.action==="Entry Right").length;
+ const finalThird=us.filter(e=>zoneRow(e.zone)>=4).length;
+ return {us,them,shotsUs,shotsTh,xgUs,xgTh,rec,press,losses,entries,entL,entC,entR,finalThird};
+}
+
+/* ================= BOARD ================= */
+function renderBoardPitch(){
+ $("boardP").innerHTML=pitchBase(false,false)+($("heatToggle").checked?heatOverlay():"")+playerDots(true);
+ $("boardFormation").textContent=formation;}
+function renderBoard(){
+ renderBoardPitch();
+ const a=agg();
+ $("boardTiles").innerHTML=[
+  {v:Math.round(S.possTicks.us)+"%",l:"Possession",sub:`them ${Math.round(S.possTicks.them)}%`},
+  {v:a.shotsUs.length,l:"Shots",sub:`them ${a.shotsTh.length}`},
+  {v:a.xgUs.toFixed(2),l:"xG (NEAR)",sub:`them ${a.xgTh.toFixed(2)}`},
+  {v:a.rec,l:"Recoveries",sub:`<span class="${a.rec>=a.losses?'up':'down'}">${a.rec>=a.losses?"+":""}${a.rec-a.losses} vs losses</span>`},
+  {v:a.press,l:"Presses",sub:"tagged"},
+  {v:a.finalThird,l:"Final-3rd actions",sub:"ours"}
+ ].map(t=>`<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div><div class="sub">${t.sub}</div></div>`).join("");
+ // insights
+ $("insightList").innerHTML=insights().map(i=>`<div class="insight ${i.kind}"><span class="tag">${i.tag}</span>${i.txt}</div>`).join("")||'<div class="hint">Insights appear as events accumulate…</div>';
+ // vs bars
+ const rows=[["Shots",a.shotsUs.length,a.shotsTh.length],["xG",+a.xgUs.toFixed(2),+a.xgTh.toFixed(2)],["Possession %",Math.round(S.possTicks.us),Math.round(S.possTicks.them)],["Box entries",a.finalThird,a.entries.length]];
+ $("vsList").innerHTML=rows.map(([m,u,t])=>{const tot=(u+t)||1;
+  return `<div class="vs-row"><div class="lbl"><span>NEAR FC <b>${u}</b></span><span class="m">${m}</span><span><b>${t}</b> ${OPP}</span></div>
+  <div class="vs-track"><div class="us" style="width:${(u/tot*100).toFixed(1)}%"></div><div class="them" style="width:${(t/tot*100).toFixed(1)}%"></div></div></div>`;}).join("");
+}
+function insights(){
+ const a=agg(),out=[];
+ if(a.entries.length>=4){
+  const tot=a.entries.length,l=a.entL/tot,r=a.entR/tot;
+  if(l>=0.5)out.push({kind:"warn",tag:"Defensive pattern",txt:`${Math.round(l*100)}% of ${OPP} final-third entries come down <b>our left</b> — support Pratama, tuck Egy in.`});
+  else if(r>=0.5)out.push({kind:"warn",tag:"Defensive pattern",txt:`${Math.round(r*100)}% of ${OPP} entries come down <b>our right</b> — Asnawi needs cover.`});
+ }
+ if(a.press>=3){const winRate=a.rec/(a.press+1);
+  out.push({kind:winRate>0.5?"good":"",tag:"Pressing",txt:`Press → recovery conversion ${Math.round(winRate*100)}%. ${winRate>0.5?"Triggers are working — keep the line high.":"Presses aren't landing — check trigger timing."}`});}
+ if(a.shotsUs.length>=3){
+  const zc={};a.shotsUs.forEach(e=>zc[e.zone]=(zc[e.zone]||0)+1);
+  const top=Object.entries(zc).sort((x,y)=>y[1]-x[1])[0];
+  if(top&&top[1]>=2)out.push({kind:"good",tag:"Attacking",txt:`Shot cluster in <b>zone ${top[0]}</b> (${top[1]} shots) — that's the plan working.`});}
+ const hot=XI().filter(p=>S.phys[p.n].load>85);
+ if(hot.length)out.push({kind:"warn",tag:"Physical · Catapult",txt:`High load: <b>${hot.map(p=>p.name).join(", ")}</b> — consider fresh legs after 70'.`});
+ const avgXg=a.shotsUs.length?a.xgUs/a.shotsUs.length:0;
+ if(a.shotsUs.length>=4&&avgXg<0.09)out.push({kind:"",tag:"Shot quality",txt:`Avg xG/shot only ${avgXg.toFixed(2)} — lots of low-value shots. Work it into the box.`});
+ return out.slice(0,4);
+}
+function showPlayer(n){
+ const p=SQUAD.find(x=>x.n===n),ph=S.phys[n];
+ const evs=S.events.filter(e=>e.team==="us"&&e.player===n);
+ const counts={};evs.forEach(e=>counts[e.action]=(counts[e.action]||0)+1);
+ const line=Object.entries(counts).map(([a,c])=>`${a} ${c}`).join(" · ")||"no tagged actions yet";
+ $("playerPop").style.display="block";
+ $("playerPop").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">#${p.n} ${p.name} <span style="color:var(--mute);font-weight:500;font-size:12px">${p.pos}</span></b>
+  <button class="undo" style="font-size:11px;text-decoration:underline;color:var(--mute)" onclick="this.parentNode.parentNode.style.display='none'">close</button></div>
+  <div style="font-size:13px;margin-top:6px">${line}</div>
+  <div style="font-size:12px;color:var(--mute);margin-top:6px">Catapult (sim): ${ph.dist.toFixed(1)} km · ${ph.sprints} sprints · top ${ph.top.toFixed(1)} km/h · load ${Math.round(ph.load)}%</div>`;}
+
+/* ================= DASHBOARD ================= */
+function renderDash(){
+ const a=agg();
+ const distTot=XI().reduce((s,p)=>s+S.phys[p.n].dist,0);
+ $("dashTiles").innerHTML=[
+  {v:S.score[0]+"—"+S.score[1],l:"Score"},
+  {v:a.xgUs.toFixed(2)+" / "+a.xgTh.toFixed(2),l:"xG for / against"},
+  {v:Math.round(S.possTicks.us)+"%",l:"Possession"},
+  {v:distTot.toFixed(1)+" km",l:"Team distance (sim)"},
+  {v:S.events.length,l:"Events captured"}
+ ].map(t=>`<div class="tile"><div class="l">${t.l}</div><div class="v" style="font-size:24px">${t.v}</div></div>`).join("");
+ const tb=$("ptable").querySelector("tbody");
+ tb.innerHTML=XI().map(p=>{
+  const evs=S.events.filter(e=>e.team==="us"&&e.player===p.n);
+  const shots=evs.filter(e=>e.action==="Shot"||e.action==="GOAL");
+  const xg=shots.reduce((s,e)=>s+(e.xg||0),0);
+  const rec=evs.filter(e=>e.action==="Recovery"||e.action==="Interception").length;
+  const loss=evs.filter(e=>e.action==="Loss").length;
+  const ph=S.phys[p.n];const hot=ph.load>85;
+  return `<tr><td>${p.name} <span class="mini">#${p.n} ${p.pos}</span></td><td>${evs.length}</td><td>${shots.length}</td><td>${xg?xg.toFixed(2):"—"}</td><td>${rec}</td><td>${loss}</td><td>${ph.dist.toFixed(1)}</td><td>${ph.sprints}</td><td>${ph.top.toFixed(1)}</td>
+  <td><span class="loadbar ${hot?'hot':''}" title="load ${Math.round(ph.load)}%"><i style="width:${Math.round(ph.load)}%"></i></span></td></tr>`;}).join("");
+}
+
+/* ================= POST ================= */
+function renderPost(){
+ const steps=[
+  {n:"Catapult full-session sync",st:S.ended?"done":"wait"},
+  {n:"Wide-view video ingest",st:S.ended?(S.cvDone||S.cvRunning?"done":"done"):"wait"},
+  {n:"CV: detect players + ball (YOLO-class)",st:S.cvDone?"done":(S.cvRunning?"run":"wait")},
+  {n:"CV: pitch homography → tracking coords",st:S.cvDone?"done":(S.cvRunning?"run":"wait")},
+  {n:"Reconcile tablet events ↔ CV tracks",st:S.cvDone?"done":"wait"},
+  {n:"Upsert to Supabase (match_events · player_physical · tracking_frames)",st:S.cvDone?"done":"wait"}
+ ];
+ $("pipeList").innerHTML=steps.map(s=>`<div class="pipe-step"><span>${s.n}</span><span class="st ${s.st}">${s.st==="run"?'<span class="spin"></span> running':s.st}</span></div>`).join("");
+ $("cvBtn").disabled=!S.ended||S.cvRunning||S.cvDone;
+ $("cvBtn").textContent=S.cvDone?"✓ Reconciled":(S.cvRunning?"Processing…":"Run CV + Reconciliation");
+ if(S.ended){
+  const a=agg();
+  const tab=S.events.filter(e=>e.src==="tablet"||e.src==="speech").length;
+  $("ftSummary").className="";
+  $("ftSummary").innerHTML=`
+   <div class="stat-tiles" style="grid-template-columns:repeat(2,1fr)">
+    <div class="tile"><div class="l">Full time</div><div class="v">${S.score[0]} — ${S.score[1]}</div><div class="sub">xG ${a.xgUs.toFixed(2)} — ${a.xgTh.toFixed(2)}</div></div>
+    <div class="tile"><div class="l">Events captured</div><div class="v">${S.events.length}</div><div class="sub">${tab} by analyst · ${S.events.length-tab} simulated</div></div>
+   </div>
+   <p style="font-size:14px;margin-top:8px">${S.cvDone
+     ?`CV added <b>+${S._cvExtra} auto-detected events</b> and corrected <b>${S._cvFixed} zone locations</b> on tablet tags. Clean dataset is provenance-tagged and ready for <b>scout-engine</b>.`
+     :"Run the CV pipeline to backfill locations and auto-detect missed events from the wide-view recording."}</p>`;
+ }
+}
+function runCV(){
+ if(!S.ended){toast("Finish the match first");return;}
+ S.cvRunning=true;renderPost();
+ setTimeout(()=>{S.cvRunning=false;S.cvDone=true;
+  S._cvExtra=40+Math.floor(Math.random()*30);S._cvFixed=Math.floor(S.events.filter(e=>e.src==="tablet").length*0.3);
+  toast("CV reconciliation complete — dataset ready for modelling");renderPost();},2600);}
+
+/* ================= RENDER ROOT ================= */
+function renderAll(light){
+ renderClock();
+ if(S.view==="setup")renderSetup();
+ if(S.view==="collector")renderCollector();
+ if(S.view==="board")renderBoard();
+ if(S.view==="dash")renderDash();
+ if(S.view==="post")renderPost();
+}
+setPhase("pre");
+</script>
+</body>
+</html>
