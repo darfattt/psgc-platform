@@ -3,7 +3,7 @@
  * Matchday module shell: phase stepper (pre/live/post) + phase-gated view tabs,
  * match clock and kickoff controls — parity with df-platform.html.
  */
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { mmss } from "@/components/WorldClock";
 import { CollectorView } from "@/components/platform/CollectorView";
@@ -49,12 +49,9 @@ function PlatformInner() {
   const m = focusMatch(world);
 
   const deepLink = params.get("view") as View | null;
-  const [view, setView] = useState<View>(deepLink ?? PHASE_TABS[phase][0].v);
-
-  // keep the view legal when the phase moves under it (kickoff, FT)
-  useEffect(() => {
-    if (!PHASE_TABS[phase].some((t) => t.v === view)) setView(PHASE_TABS[phase][0].v);
-  }, [phase, view]);
+  const [rawView, setView] = useState<View>(deepLink ?? PHASE_TABS[phase][0].v);
+  // derive, don't sync: if the phase moved under the chosen view (kickoff, FT), fall back
+  const view = PHASE_TABS[phase].some((t) => t.v === rawView) ? rawView : PHASE_TABS[phase][0].v;
 
   const clock = live?.clockSec ?? (m?.status !== "pre" && m?.status !== "scheduled" ? 90 * 60 : 0);
   const atFT = !live && phase === "post";
